@@ -1,0 +1,2606 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id                                                        String                    @id @default(cuid())
+  publicId                                                  String                    @unique @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name                                                      String?
+  email                                                     String?                   @unique
+  emailVerified                                             DateTime?
+  image                                                     String?
+  coverPhoto                                                String?
+  profilePhoto                                              String?
+  address                                                   String?
+  country                                                   String?
+  locationSource                                            String?
+  interestsOnboardedAt                                      DateTime?
+  termsAcceptedAt                                           DateTime?
+  termsVersion                                              String?
+  interests                                                 UserInterest[]
+  bio                                                       String?
+  birthDate                                                 DateTime?
+  gender                                                    Gender?
+  phoneNumber                                               String?
+  relationshipStatus                                        RelationshipStatus?
+  website                                                   String?
+  username                                                  String?                   @unique
+  importSourceId                                            String?                   @unique
+  role                                                      UserRole                  @default(USER)
+  adminRole                                                 AdminRole?
+  mfaSecret                                                 String?
+  isMfaEnabled                                              Boolean                   @default(false)
+  disabledAt                                                DateTime?
+  restrictedUntil                                           DateTime?
+  deletedAt                                                 DateTime?
+  moderationNote                                            String?
+  adminSessions                                             AdminSession[]
+  assignedCases                                             ModerationCase[]          @relation("assignedCases")
+  appeals                                                   Appeal[]
+  reviewedAppeals                                           Appeal[]                  @relation("reviewedAppeals")
+  createdAt                                                 DateTime                  @default(now())
+  activation                                                UserActivation?
+  moderationStatus                                          UserModerationStatus      @default(ACTIVE)
+  suspendedUntil                                            DateTime?
+  googleAccountId                                           String?
+  googleRefreshToken                                        String?
+  googleScopes                                              String?
+  googleTokenUpdatedAt                                      DateTime?
+  password                                                  String?
+  company                                                   String?
+  levelOfEducation                                          String?
+  position                                                  String?
+  studyField                                                String?
+  mustChangePassword                                        Boolean                   @default(false)
+  accounts                                                  Account[]
+  activities                                                Activity[]                @relation("activity")
+  notifications                                             Activity[]                @relation("notification")
+  adCampaigns                                               AdCampaign[]              @relation("AdvertiserCampaigns")
+  advertiserAccountsOwned                                   AdvertiserAccount[]       @relation("AdvertiserAccountOwner")
+  advertiserAccountMemberships                              AdvertiserAccountUser[]
+  businessPages                                             BusinessPage[]
+  businessPageFollows                                       BusinessPageFollow[]
+  channels                                                  Channel[]
+  channelRequests                                           ChannelRequest[]
+  adComments                                                AdComment[]
+  adHides                                                   AdHide[]
+  comments                                                  Comment[]
+  commentLikes                                              CommentLike[]
+  contentInteractions                                       ContentInteraction[]
+  conversationsAs1                                          Conversation[]            @relation("Conversation_participant1")
+  conversationsAs2                                          Conversation[]            @relation("Conversation_participant2")
+  featureUsageEvents                                        FeatureUsageEvent[]
+  following                                                 Follow[]                  @relation("follower")
+  followers                                                 Follow[]                  @relation("following")
+  sentFriendRequests                                        FriendRequest[]           @relation("sentFriendRequests")
+  receivedFriendRequests                                    FriendRequest[]           @relation("receivedFriendRequests")
+  importJobs                                                ImportJob[]
+  liveStreams                                               LiveStream[]
+  marketplaceDealsAsBuyer             MarketplaceDeal[]         @relation("MarketplaceDeal_buyerIdToUser")
+  marketplaceDealsAsSeller            MarketplaceDeal[]         @relation("MarketplaceDeal_sellerIdToUser")
+  marketplaceListingsReservedForMe    MarketplaceListing[]      @relation("MarketplaceListing_reservedForIdToUser")
+  marketplaceListings                 MarketplaceListing[]      @relation("MarketplaceListing_sellerIdToUser")
+  marketplaceListingViews             MarketplaceListingView[]
+  marketplaceOffersAsBuyer            MarketplaceOffer[]        @relation("MarketplaceOffer_buyerIdToUser")
+  marketplaceOffersAsSeller           MarketplaceOffer[]        @relation("MarketplaceOffer_sellerIdToUser")
+  marketplaceReviewsReceived          MarketplaceReview[]       @relation("MarketplaceReview_rateeIdToUser")
+  marketplaceReviewsGiven             MarketplaceReview[]       @relation("MarketplaceReview_raterIdToUser")
+  marketplaceSavedListings            MarketplaceSavedListing[]
+  messages                                                  Message[]
+  messageStatuses                                           MessageStatus[]
+  moderationActions                                         ModerationAction[]
+  playlists                                                 Playlist[]
+  post                                                      Post[]
+  postLikes                                                 PostLike[]
+  reports                                                   Report[]
+  sessions                                                  Session[]
+  subscriptions                                             Subscription[]
+  blocksReceived                                            UserBlock[]               @relation("UserBlocksReceived")
+  blocksCreated                                             UserBlock[]               @relation("UserBlocksCreated")
+  hiddenFriendSuggestions                                   HiddenFriendSuggestion[]  @relation("HiddenFriendSuggestions")
+  hiddenFromFriendSuggestions                               HiddenFriendSuggestion[]  @relation("HiddenFromFriendSuggestions")
+  contentMetrics                                            UserContentMetrics?
+  engagementMetrics                                         UserEngagementMetrics?
+  feedbacks                                                 UserFeedback[]
+  lifecycleEvents                                           UserLifecycleEvent[]
+  notificationSetting                                       UserNotificationSetting?
+  privacySetting                                             UserPrivacySetting?
+  UserSegment                                               UserSegment?
+  userSessions                                              UserSession[]
+  userViolations                                            UserViolation[]
+  videos                                                    Video[]
+  videoComments                                             VideoComment[]
+  videoCommentLikes                                         VideoCommentLike[]
+  videoLikes                                                VideoLike[]
+  views                                                     VideoView[]
+  visualMedia                                               VisualMedia[]
+  watchHistories                                            WatchHistory[]
+  watchLaters                                               WatchLater[]
+  chatsAsBuyer                                          MarketplaceChat[]         @relation("MarketplaceChat_buyer")
+  chatsAsSeller                                         MarketplaceChat[]         @relation("MarketplaceChat_seller")
+  marketplaceChatMessages                               MarketplaceChatMessage[]  @relation("MarketplaceChatMessage_sender")
+  savedSearches                                         MarketplaceSavedSearch[]
+  refreshTokens                                         RefreshToken[]
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+/// Long-lived refresh tokens issued to mobile clients alongside short-lived access tokens.
+/// Each token is single-use: when consumed it is marked revokedAt and a new one is issued.
+model RefreshToken {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  userId    String
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+  revokedAt DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+}
+
+model Follow {
+  id          Int    @id @default(autoincrement())
+  followerId  String
+  followingId String
+  follower    User   @relation("follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following   User   @relation("following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followingId])
+}
+
+model FriendRequest {
+  id         Int                 @id @default(autoincrement())
+  senderId   String
+  receiverId String
+  status     FriendRequestStatus @default(PENDING)
+  createdAt  DateTime            @default(now())
+  updatedAt  DateTime            @updatedAt
+  sender     User                @relation("sentFriendRequests", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver   User                @relation("receivedFriendRequests", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, receiverId])
+  @@index([receiverId, status])
+  @@index([senderId, status])
+}
+
+/// Restored to match `prisma/migrations/20260801010000_add_user_blocks/migration.sql`,
+/// which already created this table — schema.prisma had drifted and never had this
+/// model even though `src/lib/user-blocks.ts` and its API routes depend on it.
+model UserBlock {
+  id        Int      @id @default(autoincrement())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  blocked   User     @relation("UserBlocksReceived", fields: [blockedId], references: [id], onDelete: Cascade)
+  blocker   User     @relation("UserBlocksCreated", fields: [blockerId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId, blockerId])
+}
+
+/// A viewer hid this person from Friends suggestions (grid and sidebar).
+model HiddenFriendSuggestion {
+  id           Int      @id @default(autoincrement())
+  userId       String
+  hiddenUserId String
+  createdAt    DateTime @default(now())
+  user         User     @relation("HiddenFriendSuggestions", fields: [userId], references: [id], onDelete: Cascade)
+  hiddenUser   User     @relation("HiddenFromFriendSuggestions", fields: [hiddenUserId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, hiddenUserId])
+  @@index([userId])
+}
+
+model Post {
+  id               Int               @id @default(autoincrement())
+  content          String?
+  description      String?
+  visibility       PostVisibility    @default(PUBLIC)
+  category         String?
+  allowComment     Boolean           @default(true)
+  allowShare       Boolean           @default(true)
+  allowRepost      Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  userId           String
+  embeddingId      String?
+  moderatedAt      DateTime?
+  moderatedBy      String?
+  moderationReason ModerationReason?
+  moderationStatus ModerationStatus  @default(ACTIVE)
+  removalType      String?
+  moderationSnapshot String?         @db.Text
+  postType         PostType          @default(POST)
+  businessPageId   String?
+  repostOfId       Int?
+  // A quote is a standalone post (own likes/comments/edit/delete) that embeds another post.
+  // It is NOT a repost: `repostOfId` stays null so the plain-repost unique constraint and
+  // cascade rules don't apply. `isQuote` stays true after the quoted post is deleted
+  // (`quoteOfId` becomes null) so the UI can show an "unavailable" placeholder.
+  isQuote          Boolean           @default(false)
+  quoteOfId        Int?
+  comments         Comment[]
+  liveStream       LiveStream?
+  BusinessPage     BusinessPage?     @relation(fields: [businessPageId], references: [id], onDelete: Cascade)
+  repostOf         Post?             @relation("Reposts", fields: [repostOfId], references: [id], onDelete: Cascade)
+  reposts          Post[]            @relation("Reposts")
+  quoteOf          Post?             @relation("Quotes", fields: [quoteOfId], references: [id], onDelete: SetNull)
+  quotes           Post[]            @relation("Quotes")
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  postLikes        PostLike[]
+  videos           Video[]
+  visualMedia      VisualMedia[]
+
+  @@unique([userId, repostOfId])
+  @@index([businessPageId])
+  @@index([repostOfId])
+  @@index([quoteOfId])
+}
+
+model PostLike {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  userId    String
+  postId    Int
+  post      Post     @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId])
+  @@index([postId])
+}
+
+model Comment {
+  id               Int               @id @default(autoincrement())
+  content          String
+  createdAt        DateTime          @default(now())
+  userId           String
+  postId           Int
+  parentId         Int?
+  moderatedAt      DateTime?
+  moderatedBy      String?
+  moderationReason ModerationReason?
+  moderationStatus ModerationStatus  @default(ACTIVE)
+  removalType      String?
+  moderationSnapshot String?         @db.Text
+  parent           Comment?          @relation("Replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          Comment[]         @relation("Replies")
+  post             Post              @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  commentLikes     CommentLike[]
+  @@index([postId])
+}
+
+model CommentLike {
+  id        Int      @id @default(autoincrement())
+  createdAt DateTime @default(now())
+  userId    String
+  commentId Int
+  comment   Comment  @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, commentId])
+}
+
+model VisualMedia {
+  id                 Int             @id @default(autoincrement())
+  type               VisualMediaType @default(PHOTO)
+  uploadedAt         DateTime        @default(now())
+  userId             String
+  postId             Int
+  fileName           String
+  isBlurred          Boolean         @default(false)
+  moderatedAt        DateTime?
+  moderationCategory String?
+  moderationModel    String?
+  moderationScore    Float?
+  post               Post            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([isBlurred])
+  @@index([postId])
+  @@index([fileName])
+}
+
+model Activity {
+  id                   Int          @id @default(autoincrement())
+  createdAt            DateTime     @default(now())
+  type                 ActivityType
+  sourceId             Int
+  targetId             Int?
+  sourceUserId         String
+  targetUserId         String
+  isNotificationActive Boolean      @default(true)
+  isNotificationRead   Boolean      @default(false)
+  businessPageId       String?
+  notificationMessage  String?
+  sourceUser           User         @relation("activity", fields: [sourceUserId], references: [id], onDelete: Cascade)
+  targetUser           User         @relation("notification", fields: [targetUserId], references: [id], onDelete: Cascade)
+}
+
+model Video {
+  id                  Int                   @id @default(autoincrement())
+  uploaderId          String
+  title               String
+  description         String?
+  duration            Int?
+  status              VideoStatus           @default(UPLOADING)
+  visibility          VideoVisibility       @default(PUBLIC)
+  originalFile        String
+  thumbnail           String?
+  channelId           Int?
+  createdAt           DateTime              @default(now())
+  moderatedAt         DateTime?
+  moderatedBy         String?
+  moderationReason    ModerationReason?
+  moderationStatus    ModerationStatus      @default(ACTIVE)
+  removalType         String?
+  moderationSnapshot  String?               @db.Text
+  isAgeRestricted     Boolean               @default(false)
+  isSensitive         Boolean               @default(false)
+  isCommentsDisabled  Boolean               @default(false)
+  category            VideoCategory         @default(ENTERTAINMENT)
+  aspectRatio         String?
+  height              Int?
+  width               Int?
+  fileSize            BigInt?
+  importedAt          DateTime?
+  mimeType            String?
+  originalFileName    String?
+  source              VideoSource           @default(UPLOAD)
+  sourceFileId        String?
+  sourceMetadata      Json?
+  videoFileName       String                @default("")
+  postId              Int?
+  importJobFiles      ImportJobFile[]
+  playlistItems       PlaylistItem[]
+  channel             Channel?              @relation(fields: [channelId], references: [id])
+  post                Post?                 @relation(fields: [postId], references: [id])
+  uploader            User                  @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  comments            VideoComment[]
+  videoDailyAnalytics VideoDailyAnalytics[]
+  likes               VideoLike[]
+  videoScore          VideoScore?
+  stats               VideoStats?
+  tags                VideoToTag[]
+  transcodes          VideoTranscode[]
+  views               VideoView[]
+  watchHistories      WatchHistory[]
+  watchLaters         WatchLater[]
+
+  @@index([uploaderId])
+  @@index([createdAt])
+  @@index([moderationStatus])
+  @@index([aspectRatio])
+  @@index([source, sourceFileId])
+  @@index([importedAt])
+  @@index([postId])
+  @@index([originalFile])
+  @@index([videoFileName])
+}
+
+model VideoTranscode {
+  id            Int             @id @default(autoincrement())
+  videoId       Int
+  quality       VideoQuality
+  filePath      String
+  status        TranscodeStatus @default(PENDING)
+  sizeBytes     Int?
+  /** Last failure message for admin Media Operations (null when healthy / pending). */
+  failureReason String?         @db.Text
+  createdAt     DateTime        @default(now())
+  video         Video           @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, quality])
+  @@index([filePath])
+}
+
+model VideoStats {
+  id            Int      @id @default(autoincrement())
+  videoId       Int?     @unique
+  views         Int      @default(0)
+  likes         Int      @default(0)
+  comments      Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  rewatch_count Int      @default(0)
+  video         Video?   @relation(fields: [videoId], references: [id], onDelete: Cascade)
+}
+
+model VideoScore {
+  id                Int      @id @default(autoincrement())
+  videoId           Int      @unique
+  trendingScore     Float    @default(0)
+  engagementRate    Float    @default(0)
+  avgCompletionRate Float    @default(0)
+  viewVelocity      Float    @default(0)
+  attentionScore    Float    @default(0)
+  rpmCents          Int      @default(0)
+  updatedAt         DateTime @updatedAt
+  video             Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@index([trendingScore])
+  @@index([attentionScore])
+}
+
+model VideoLike {
+  id        Int      @id @default(autoincrement())
+  videoId   Int
+  userId    String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, userId])
+}
+
+model VideoComment {
+  id               Int                @id @default(autoincrement())
+  videoId          Int
+  userId           String
+  content          String
+  createdAt        DateTime           @default(now())
+  isHidden         Boolean            @default(false)
+  parentId         Int?
+  moderatedAt      DateTime?
+  moderatedBy      String?
+  moderationReason ModerationReason?
+  moderationStatus ModerationStatus   @default(ACTIVE)
+  removalType      String?
+  moderationSnapshot String?          @db.Text
+  parent           VideoComment?      @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          VideoComment[]     @relation("CommentReplies")
+  user             User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video            Video              @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  likes            VideoCommentLike[]
+}
+
+model VideoCommentLike {
+  id        Int          @id @default(autoincrement())
+  commentId Int
+  userId    String
+  createdAt DateTime     @default(now())
+  comment   VideoComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([commentId, userId])
+}
+
+model VideoTag {
+  id     Int          @id @default(autoincrement())
+  name   String       @unique
+  videos VideoToTag[]
+}
+
+model VideoToTag {
+  id      Int      @id @default(autoincrement())
+  videoId Int
+  tagId   Int
+  tag     VideoTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+  video   Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([videoId, tagId])
+}
+
+model WatchHistory {
+  id            String   @id @default(cuid())
+  userId        String
+  videoId       Int
+  lastWatchedAt DateTime @default(now())
+  progress      Int
+  completed     Boolean  @default(false)
+  user          User     @relation(fields: [userId], references: [id])
+  video         Video    @relation(fields: [videoId], references: [id])
+
+  @@unique([userId, videoId])
+}
+
+model Channel {
+  id               Int               @id @default(autoincrement())
+  ownerId          String
+  name             String
+  importSourceId   String?           @unique
+  about            String?
+  banner           String?
+  avatar           String?
+  createdAt        DateTime          @default(now())
+  handle           String            @unique
+  moderatedAt      DateTime?
+  moderatedBy      String?
+  moderationReason ModerationReason?
+  moderationStatus ModerationStatus  @default(ACTIVE)
+  removalType      String?
+  moderationSnapshot String?         @db.Text
+  terminatedAt     DateTime?
+  category         ChannelCategory   @default(OTHER)
+  owner            User              @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  importJobs       ImportJob[]
+  liveStreams      LiveStream[]
+  playlists        Playlist[]
+  subscribers      Subscription[]
+  videos           Video[]
+
+  @@unique([ownerId, name])
+}
+
+model Subscription {
+  id        Int      @id @default(autoincrement())
+  channelId Int
+  userId    String
+  createdAt DateTime @default(now())
+  channel   Channel  @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([channelId, userId])
+}
+
+model Playlist {
+  thumbnail       String?
+  id              Int                @id @default(autoincrement())
+  channelId       Int?
+  title           String
+  description     String?
+  createdAt       DateTime           @default(now())
+  visibility      PlaylistVisibility @default(PUBLIC)
+  userId          String?
+  /// Stable id from an external catalog (e.g. yt_ingestion `playlists.id`), so a
+  /// re-sync of a newer dump can find this row again even if the title changes,
+  /// instead of matching on title and risking a duplicate.
+  importSourceId  String?            @unique
+  channel         Channel?           @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  user            User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items           PlaylistItem[]
+}
+
+model PlaylistItem {
+  id         Int      @id @default(autoincrement())
+  playlistId Int
+  videoId    Int
+  position   Int
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  video      Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, position])
+}
+
+model VideoView {
+  id        String   @id @default(cuid())
+  videoId   Int
+  userId    String?
+  ipHash    String?
+  createdAt DateTime @default(now())
+  userAgent String?
+  user      User?    @relation(fields: [userId], references: [id])
+  video     Video    @relation(fields: [videoId], references: [id])
+
+  @@unique([videoId, userId])
+  @@index([videoId])
+}
+
+model Report {
+  id            Int              @id @default(autoincrement())
+  targetType    ReportTargetType
+  targetId      String
+  reason        ReportReason
+  description   String?
+  reporterId    String
+  status        ReportStatus     @default(PENDING)
+  priorityScore Int              @default(0)
+  createdAt     DateTime         @default(now())
+  reviewedAt    DateTime?
+  reporter      User             @relation(fields: [reporterId], references: [id])
+  caseId        Int?
+  case          ModerationCase?  @relation(fields: [caseId], references: [id])
+
+  @@index([status])
+  @@index([priorityScore])
+  @@index([reviewedAt])
+  @@index([caseId])
+}
+
+model ModerationAction {
+  id          Int                  @id @default(autoincrement())
+  actionType  ModerationActionType
+  targetType  ReportTargetType
+  targetId    String
+  moderatorId String
+  note        String?
+  createdAt   DateTime             @default(now())
+  moderator   User                 @relation(fields: [moderatorId], references: [id])
+}
+
+model UserViolation {
+  id          Int                  @id @default(autoincrement())
+  userId      String
+  reason      ReportReason
+  actionTaken ModerationActionType
+  createdAt   DateTime             @default(now())
+  user        User                 @relation(fields: [userId], references: [id])
+}
+
+model BlockedWord {
+  id        Int      @id @default(autoincrement())
+  word      String   @unique
+  isGlobal  Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model RateLimitRule {
+  id        Int             @id @default(autoincrement())
+  action    RateLimitAction @unique
+  limit     Int
+  windowSec Int
+  createdAt DateTime        @default(now())
+}
+
+model SpamSignal {
+  id         Int              @id @default(autoincrement())
+  targetType ReportTargetType
+  targetId   Int
+  score      Int
+  reason     String?
+  createdAt  DateTime         @default(now())
+}
+
+model VideoDailyAnalytics {
+  id        Int      @id @default(autoincrement())
+  videoId   Int
+  date      DateTime
+  views     Int
+  watchTime Int
+  likes     Int
+  comments  Int
+  video     Video    @relation(fields: [videoId], references: [id])
+
+  @@unique([videoId, date])
+  @@index([date])
+}
+
+model ImportJob {
+  id             String          @id @default(cuid())
+  userId         String
+  channelId      Int
+  source         String
+  status         ImportJobStatus @default(queued)
+  totalFiles     Int
+  completedFiles Int             @default(0)
+  createdAt      DateTime        @default(now())
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  cancelledAt    DateTime?
+  channel        Channel         @relation(fields: [channelId], references: [id])
+  user           User            @relation(fields: [userId], references: [id])
+  files          ImportJobFile[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model ImportJobFile {
+  id             String              @id @default(cuid())
+  jobId          String
+  gdriveFileId   String
+  originalName   String
+  mimeType       String?
+  size           BigInt?
+  contentType    String?
+  parentName     String?
+  playlistName   String?
+  thumbnailUrl   String?
+  modifiedTime   DateTime?
+  status         ImportJobFileStatus @default(pending)
+  error          String?
+  bunnyVideoId   String?
+  videoId        Int?
+  uploadProgress Int?                @default(0)
+  bytesUploaded  BigInt?             @default(0)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  job            ImportJob           @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  video          Video?              @relation(fields: [videoId], references: [id])
+
+  @@unique([jobId, gdriveFileId])
+  @@index([jobId])
+  @@index([status])
+}
+
+model UserSession {
+  id         String    @id @default(cuid())
+  userId     String
+  startTime  DateTime  @default(now())
+  endTime    DateTime?
+  duration   Int?
+  deviceType String?
+  browser    String?
+  os         String?
+  entryPage  String?
+  exitPage   String?
+  referrer   String?
+  pageViews  Int       @default(0)
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startTime])
+  @@index([startTime])
+}
+
+model UserAtRiskDailySnapshot {
+  date       DateTime @id @db.Date
+  count      Int
+  computedAt DateTime @default(now())
+}
+
+model UserEngagementMetrics {
+  id                    Int       @id @default(autoincrement())
+  userId                String    @unique
+  totalSessionTime      Int       @default(0)
+  avgSessionDuration    Int       @default(0)
+  lastActiveAt          DateTime  @default(now())
+  daysSinceLastActive   Int       @default(0)
+  consecutiveDaysActive Int       @default(0)
+  totalPageViews        Int       @default(0)
+  totalPosts            Int       @default(0)
+  totalComments         Int       @default(0)
+  totalLikes            Int       @default(0)
+  totalVideosWatched    Int       @default(0)
+  totalVideosUploaded   Int       @default(0)
+  totalFollowers        Int       @default(0)
+  totalFollowing        Int       @default(0)
+  isAtRisk              Boolean   @default(false)
+  riskScore             Int       @default(0)
+  isChurned             Boolean   @default(false)
+  churnedAt             DateTime?
+  churnReason           String?
+  sessionFrequency7d            Float     @default(0)
+  sessionFrequency30d           Float     @default(0)
+  medianTimeBetweenSessionsHours Float    @default(0)
+  onboardingCompletionDays      Int?
+  lastEventBeforeInactive       String?
+  updatedAt             DateTime  @updatedAt
+  createdAt             DateTime  @default(now())
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([isAtRisk])
+  @@index([isChurned])
+  @@index([lastActiveAt])
+}
+
+model FeatureUsageEvent {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  feature   String
+  action    String?
+  metadata  Json?
+  timestamp DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, feature])
+  @@index([timestamp])
+  @@index([feature, timestamp])
+}
+
+model UserLifecycleEvent {
+  id        Int               @id @default(autoincrement())
+  userId    String
+  eventType UserLifecycleType
+  timestamp DateTime          @default(now())
+  metadata  Json?
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, eventType])
+  @@index([timestamp])
+  @@index([eventType, timestamp])
+}
+
+model UserActivation {
+  userId      String   @id
+  activatedAt DateTime
+  actionType  String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([activatedAt])
+}
+
+model AnalyticsMetricTracking {
+  metricKey String   @id
+  startedAt DateTime @default(now())
+}
+
+/// A row is written only after a complete nightly aggregation succeeds.
+/// Partial per-user runs and runs with row errors must never advance freshness.
+model AnalyticsJobCompletion {
+  jobKey      String   @map("jobKey")
+  dataThrough DateTime @map("dataThrough")
+  completedAt DateTime @default(now()) @map("completedAt")
+
+  @@id([jobKey, dataThrough])
+  @@index([jobKey, dataThrough(sort: Desc)])
+}
+
+model UserFeedback {
+  id               Int          @id @default(autoincrement())
+  userId           String?
+  feedbackType     FeedbackType
+  rating           Int?
+  comment          String?
+  reasonForLeaving String?
+  submittedAt      DateTime     @default(now())
+  page             String?
+  userAgent        String?
+  user             User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([feedbackType, submittedAt])
+}
+
+model ContentInteraction {
+  id          Int             @id @default(autoincrement())
+  userId      String
+  contentType ContentType
+  contentId   Int
+  interaction InteractionType
+  timestamp   DateTime        @default(now())
+  dwellTime   Int?
+  scrollDepth Int?
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, timestamp])
+  @@index([contentType, contentId])
+  @@index([timestamp])
+}
+
+model AdCampaign {
+  id              Int                 @id @default(autoincrement())
+  name            String
+  description     String?
+  advertiserId    String
+  budget          Float
+  spent           Float               @default(0)
+  currency        String              @default("USD")
+  targetSegments  UserSegmentType[]
+  targetCountries String[]
+  targetAgeMin    Int?
+  targetAgeMax    Int?
+  startDate       DateTime
+  endDate         DateTime?
+  status          AdCampaignStatus    @default(DRAFT)
+  impressions     Int                 @default(0)
+  clicks          Int                 @default(0)
+  conversions     Int                 @default(0)
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime
+  objective       AdCampaignObjective @default(AWARENESS)
+  contentCategory AdContentCategory   @default(GENERAL)
+  advertiser      User                @relation("AdvertiserCampaigns", fields: [advertiserId], references: [id])
+  AdCreative      AdCreative[]
+  AdImpression    AdImpression[]
+  AdCampaignMetrics AdCampaignMetrics[]
+  adSets          AdSet[]
+
+  @@index([startDate, endDate])
+  @@index([status])
+}
+
+/// Restored — dropped from schema.prisma during the business-page/ads-manager schema
+/// rework even though `src/app/api/analytics/admin/advertiser/route.ts` (pre-existing
+/// admin analytics dashboard) still depends on it. Never had a migration either (added
+/// straight to schema.prisma in the original commit), so the table doesn't exist yet.
+model AdCampaignMetrics {
+  id                       Int        @id @default(autoincrement())
+  campaignId               Int
+  date                     DateTime
+  impressions              Int        @default(0)
+  viewableImpressions      Int        @default(0)
+  viewabilityRate          Float      @default(0)
+  clicks                   Int        @default(0)
+  interactionRate          Float      @default(0)
+  skipRate                 Float      @default(0)
+  frequencyFatigueScore    Float      @default(0)
+  audienceSegmentMatchRate Float      @default(0)
+  adLoadImpact             Float      @default(0)
+  conversions              Int        @default(0)
+  avgTimeToConversionHours Float      @default(0)
+  campaign                 AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, date])
+  @@index([campaignId])
+  @@index([date])
+}
+
+model AdCreative {
+  id           Int            @id @default(autoincrement())
+  campaignId   Int
+  name         String
+  type         AdCreativeType
+  imageUrl     String?
+  videoUrl     String?
+  headline     String
+  description  String?
+  ctaText      String
+  ctaUrl       String
+  impressions  Int            @default(0)
+  clicks       Int            @default(0)
+  likes        Int            @default(0)
+  conversions  Int            @default(0)
+  isActive     Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+  ads          Ad[]
+  AdCampaign   AdCampaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  AdImpression AdImpression[]
+
+  @@index([campaignId, isActive])
+}
+
+/// Ad set: the budget/schedule/targeting unit under a campaign. Added for the
+/// self-serve campaign builder (Phase 2 of the ads roadmap) — additive, does not
+/// replace `AdCampaign`'s own flat budget fields.
+model AdSet {
+  id           String         @id @default(cuid())
+  campaignId   Int
+  name         String
+  dailyBudget  Float
+  currency     String         @default("USD")
+  /// Manual bid used in the simplified second-price auction (currency units).
+  bidAmount    Float          @default(1)
+  pacingType   AdPacingType   @default(STANDARD)
+  /// Empty = all hours. Values are hours 0–23 (local server time for MVP).
+  daypartHours Int[]          @default([])
+  startDate    DateTime
+  endDate      DateTime?
+  status       AdSetStatus    @default(DRAFT)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  ads          Ad[]
+  campaign     AdCampaign     @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  targeting    TargetingRule?
+
+  @@index([campaignId])
+  @@index([status])
+}
+
+enum AdPacingType {
+  /// Spend as opportunities allow (default).
+  STANDARD
+  /// Spread spend roughly evenly across the day / flight.
+  EVEN
+}
+
+/// Basic demographic/location/interest targeting for one ad set.
+model TargetingRule {
+  id          String   @id @default(cuid())
+  adSetId     String   @unique
+  ageMin      Int?
+  ageMax      Int?
+  genders     Gender[]
+  locations   String[]
+  interests   String[]
+  /// Custom / remarketing / lookalike audience IDs (advertiser-owned).
+  audienceIds String[] @default([])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  adSet       AdSet    @relation(fields: [adSetId], references: [id], onDelete: Cascade)
+}
+
+/// One ad under an ad set. `creativeId` is set once the creative-upload step is
+/// completed; left null while the draft is still earlier in the wizard.
+model Ad {
+  id         String      @id @default(cuid())
+  adSetId    String
+  creativeId Int?
+  name       String
+  status     AdStatus    @default(DRAFT)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  adSet      AdSet       @relation(fields: [adSetId], references: [id], onDelete: Cascade)
+  creative   AdCreative? @relation(fields: [creativeId], references: [id])
+  comments   AdComment[]
+  hides      AdHide[]
+
+  @@index([adSetId])
+}
+
+/// Viewer comments on a served ad (Facebook-style engagement).
+model AdComment {
+  id        Int      @id @default(autoincrement())
+  adId      String
+  userId    String
+  content   String
+  createdAt DateTime @default(now())
+  ad        Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([adId, createdAt])
+  @@index([userId])
+}
+
+/// Viewer hid / removed an ad from their feed.
+model AdHide {
+  id        Int      @id @default(autoincrement())
+  userId    String
+  adId      String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ad        Ad       @relation(fields: [adId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, adId])
+  @@index([userId])
+}
+
+model AdImpression {
+  id          Int        @id @default(autoincrement())
+  campaignId  Int
+  creativeId  Int
+  userId      String?
+  ipHash      String
+  userAgent   String?
+  placement   String
+  pageUrl     String
+  impressedAt DateTime   @default(now())
+  clicked     Boolean    @default(false)
+  clickedAt   DateTime?
+  liked       Boolean    @default(false)
+  likedAt     DateTime?
+  converted   Boolean    @default(false)
+  convertedAt DateTime?
+  /// Opaque click token appended to CTA URLs for attribution.
+  clickToken  String?    @unique
+  AdCampaign  AdCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  AdCreative  AdCreative @relation(fields: [creativeId], references: [id], onDelete: Cascade)
+  conversions AdConversion[]
+
+  @@index([campaignId, impressedAt])
+  @@index([clicked])
+  @@index([userId])
+  @@index([clickToken])
+}
+
+enum AdConversionEventType {
+  LEAD
+  SIGNUP
+  PURCHASE
+  ADD_TO_CART
+  CUSTOM
+}
+
+/// Post-click (or view-through) conversion events from pixel / server API.
+model AdConversion {
+  id           String                @id @default(cuid())
+  campaignId   Int
+  creativeId   Int?
+  adId         String?
+  impressionId Int?
+  userId       String?
+  eventType    AdConversionEventType @default(CUSTOM)
+  eventName    String?
+  value        Float?
+  currency     String?
+  pixelKey     String?
+  metadata     Json?
+  createdAt    DateTime              @default(now())
+  impression   AdImpression?         @relation(fields: [impressionId], references: [id], onDelete: SetNull)
+
+  @@index([campaignId, createdAt])
+  @@index([impressionId])
+  @@index([pixelKey, createdAt])
+  @@index([eventType])
+}
+
+/// Per-advertiser conversion pixel credentials.
+model AdPixel {
+  id           String   @id @default(cuid())
+  advertiserId String
+  name         String
+  publicKey    String   @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([advertiserId])
+}
+
+enum CustomAudienceType {
+  REMARKETING_CLICKERS
+  REMARKETING_VIEWERS
+  LOOKALIKE
+}
+
+/// Advertiser-owned audience definitions (remarketing / simple lookalike).
+model CustomAudience {
+  id               String             @id @default(cuid())
+  advertiserId     String
+  name             String
+  type             CustomAudienceType
+  sourceCampaignId Int?
+  /// For LOOKALIKE: seed audience to expand from.
+  seedAudienceId   String?
+  /// Soft size estimate (updated when rebuilt / queried).
+  sizeEstimate     Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([advertiserId])
+  @@index([sourceCampaignId])
+}
+
+/// Self-serve ads identity: business profile + KYC + prepaid wallet (Phase 1 + 3 MVP).
+enum AdvertiserAccountStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum AdvertiserMemberRole {
+  OWNER
+  EDITOR
+  VIEWER
+}
+
+enum AdvertiserVerificationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AdvertiserIdType {
+  national_id
+  passport
+  drivers_license
+}
+
+enum AdPaymentTxnType {
+  TOP_UP
+  SPEND
+  REFUND
+  ADJUSTMENT
+}
+
+enum AdPaymentTxnStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AdInvoiceStatus {
+  DRAFT
+  ISSUED
+  PAID
+  VOID
+}
+
+model AdvertiserAccount {
+  id              String                   @id @default(cuid())
+  ownerUserId     String
+  businessName    String
+  website         String?
+  country         String?
+  category        String?
+  contactEmail    String?
+  contactPhone    String?
+  status          AdvertiserAccountStatus  @default(DRAFT)
+  rejectionReason String?
+  /// Prepaid wallet balance used for delivery spend (MVP billing without gateway).
+  balance         Float                    @default(0)
+  currency        String                   @default("USD")
+  approvedAt      DateTime?
+  approvedBy      String?
+  /// Set on the owner's first explicit save of the business profile form — null means this
+  /// row is still just the auto-provisioned stub created on first Ads Manager visit.
+  profileCreatedAt DateTime?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  owner           User                     @relation("AdvertiserAccountOwner", fields: [ownerUserId], references: [id], onDelete: Cascade)
+  members         AdvertiserAccountUser[]
+  memberInvites   AdvertiserMemberInvite[]
+  verifications   AdvertiserVerification[]
+  invoices        AdInvoice[]
+  transactions    AdPaymentTransaction[]
+
+  @@index([ownerUserId])
+  @@index([status])
+}
+
+model AdvertiserAccountUser {
+  id        String               @id @default(cuid())
+  accountId String
+  userId    String
+  role      AdvertiserMemberRole @default(VIEWER)
+  createdAt DateTime             @default(now())
+  account   AdvertiserAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user      User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, userId])
+  @@index([userId])
+}
+
+/// Email invite to join an advertiser ad account (Editor / Viewer).
+model AdvertiserMemberInvite {
+  id          String               @id @default(cuid())
+  accountId   String
+  email       String
+  role        AdvertiserMemberRole
+  token       String               @unique @default(cuid())
+  invitedById String
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  expiresAt   DateTime
+  createdAt   DateTime             @default(now())
+  account     AdvertiserAccount    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, email])
+  @@index([token])
+  @@index([email])
+}
+
+model AdvertiserVerification {
+  id           String                        @id @default(cuid())
+  accountId    String
+  /// Legacy free-form fields, superseded by the structured KYC documents below.
+  documentType String?
+  documentUrl  String?
+  /// Business registration certificate (image/PDF).
+  businessRegistrationDoc String?
+  /// Government ID used for identity verification.
+  idType           AdvertiserIdType?
+  /// Front side of the ID (or the single passport photo page).
+  idDocumentFront  String?
+  /// Back side — only collected for national_id / drivers_license, not passport.
+  idDocumentBack   String?
+  taxIdNumber      String?
+  taxRegistrationDoc String?
+  notes        String?
+  status       AdvertiserVerificationStatus  @default(PENDING)
+  submittedAt  DateTime                      @default(now())
+  reviewedAt   DateTime?
+  reviewedBy   String?
+  account      AdvertiserAccount             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, status])
+}
+
+model AdInvoice {
+  id                   String            @id @default(cuid())
+  advertiserAccountId  String
+  amount               Float
+  currency             String            @default("USD")
+  status               AdInvoiceStatus   @default(DRAFT)
+  periodStart          DateTime?
+  periodEnd            DateTime?
+  lineItems            Json?
+  createdAt            DateTime          @default(now())
+  paidAt               DateTime?
+  account              AdvertiserAccount @relation(fields: [advertiserAccountId], references: [id], onDelete: Cascade)
+  transactions         AdPaymentTransaction[]
+
+  @@index([advertiserAccountId, createdAt])
+  @@index([status])
+}
+
+model AdPaymentTransaction {
+  id                   String              @id @default(cuid())
+  advertiserAccountId  String
+  invoiceId            String?
+  amount               Float
+  currency             String              @default("USD")
+  type                 AdPaymentTxnType
+  status               AdPaymentTxnStatus  @default(PENDING)
+  /// MANUAL for admin credits; STRIPE reserved for gateway integration.
+  provider             String              @default("MANUAL")
+  providerRef          String?
+  note                 String?
+  createdAt            DateTime            @default(now())
+  account              AdvertiserAccount   @relation(fields: [advertiserAccountId], references: [id], onDelete: Cascade)
+  invoice              AdInvoice?          @relation(fields: [invoiceId], references: [id], onDelete: SetNull)
+
+  @@index([advertiserAccountId, createdAt])
+  @@index([type, status])
+}
+
+/// Immutable spend events for daily budget + billing reconciliation.
+model AdSpendLedger {
+  id           String   @id @default(cuid())
+  campaignId   Int
+  adSetId      String?
+  creativeId   Int?
+  impressionId Int?
+  advertiserId String
+  amount       Float
+  currency     String   @default("USD")
+  reason       String
+  createdAt    DateTime @default(now())
+
+  @@index([campaignId, createdAt])
+  @@index([adSetId, createdAt])
+  @@index([advertiserId, createdAt])
+}
+
+model UserSegment {
+  id                        Int             @id @default(autoincrement())
+  userId                    String          @unique
+  segmentType               UserSegmentType
+  avgSessionDurationMin     Int             @default(0)
+  videosWatchedPerWeek      Int             @default(0)
+  postsPerWeek              Int             @default(0)
+  commentsPerWeek           Int             @default(0)
+  socialInteractionsPerWeek Int             @default(0)
+  preferredCategories       String[]
+  topContentTypes           String[]
+  engagementScore           Int             @default(0)
+  lastActiveDate            DateTime        @default(now())
+  daysSinceSignup           Int             @default(0)
+  isNewUser                 Boolean         @default(true)
+  isAtRisk                  Boolean         @default(false)
+  isChurned                 Boolean         @default(false)
+  updatedAt                 DateTime
+  createdAt                 DateTime        @default(now())
+  User                      User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([engagementScore])
+  @@index([isAtRisk])
+  @@index([segmentType])
+}
+
+model UserContentMetrics {
+  id                        Int      @id @default(autoincrement())
+  userId                    String   @unique
+  categoryAffinity7d        Json?
+  categoryAffinity30d       Json?
+  watchCompletionRate7d     Float    @default(0)
+  watchCompletionRate30d    Float    @default(0)
+  interactionDensity7d      Float    @default(0)
+  interactionDensity30d     Float    @default(0)
+  consumptionStyle          String[] @default([])
+  creatorLoyalty7d          Float    @default(0)
+  creatorLoyalty30d         Float    @default(0)
+  topCreatorId              String?
+  sessionIntent             String?
+  sessionIntentDistribution Json?
+  contentDiversityScore7d   Float    @default(0)
+  contentDiversityScore30d  Float    @default(0)
+  discoveryRate7d           Float    @default(0)
+  discoveryRate30d          Float    @default(0)
+  skipRate7d                Float    @default(0)
+  skipRate30d               Float    @default(0)
+  computedAt                DateTime @default(now())
+  user                      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([computedAt])
+}
+
+model Conversation {
+  id                   String          @id @default(cuid())
+  participant1Id       String
+  participant2Id       String
+  participant1Archived Boolean         @default(false)
+  participant2Archived Boolean         @default(false)
+  lastMessageId        String?
+  lastMessageAt        DateTime        @default(now())
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  participant1         User            @relation("Conversation_participant1", fields: [participant1Id], references: [id], onDelete: Cascade)
+  participant2         User            @relation("Conversation_participant2", fields: [participant2Id], references: [id], onDelete: Cascade)
+  messages             Message[]
+  messageStatuses      MessageStatus[]
+
+  @@unique([participant1Id, participant2Id])
+  @@index([participant1Id])
+  @@index([participant2Id])
+  @@index([lastMessageAt])
+}
+
+model Message {
+  id             String          @id @default(cuid())
+  conversationId String
+  senderId       String
+  content        String?
+  imageFileName  String?
+  createdAt      DateTime        @default(now())
+  conversation   Conversation    @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         User            @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  messageStatus  MessageStatus[]
+
+  @@index([conversationId])
+  @@index([senderId])
+  @@index([createdAt])
+}
+
+model MessageStatus {
+  id             String       @id @default(cuid())
+  messageId      String
+  conversationId String
+  recipientId    String
+  isRead         Boolean      @default(false)
+  readAt         DateTime?
+  createdAt      DateTime     @default(now())
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message        Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  recipient      User         @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, recipientId])
+  @@index([recipientId])
+  @@index([isRead])
+}
+
+model ChannelRequest {
+  id              Int                  @id @default(autoincrement())
+  userId          String
+  name            String
+  handle          String
+  about           String?
+  category        ChannelCategory      @default(OTHER)
+  avatarUrl       String?
+  bannerUrl       String?
+  facebookUrl     String?
+  youtubeUrl      String?
+  instagramUrl    String?
+  tiktokUrl       String?
+  otherUrls       String?
+  status          ChannelRequestStatus @default(PENDING)
+  createdAt       DateTime             @default(now())
+  reviewedAt      DateTime?
+  reviewedBy      String?
+  rejectionReason String?
+  user            User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status])
+  @@index([userId])
+}
+
+model WatchLater {
+  id        String   @id @default(cuid())
+  userId    String
+  videoId   Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  video     Video    @relation(fields: [videoId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, videoId])
+}
+
+model LiveStream {
+  id          String           @id @default(cuid())
+  channelId   Int
+  userId      String
+  title       String
+  description String?
+  streamKey   String           @unique
+  status      LiveStreamStatus @default(PENDING)
+  visibility  PostVisibility   @default(PUBLIC)
+  viewerCount Int              @default(0)
+  peakViewers Int              @default(0)
+  startedAt   DateTime?
+  endedAt     DateTime?
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  postId      Int?             @unique
+  channel     Channel          @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  post        Post?            @relation(fields: [postId], references: [id], onDelete: Cascade)
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([channelId, status])
+  @@index([userId])
+  @@index([status])
+}
+
+model InviteToken {
+  id                 String              @id @default(cuid())
+  token              String              @unique @default(uuid())
+  createdBy          String
+  createdAt          DateTime            @default(now())
+  isUsed             Boolean             @default(false)
+  expiryDate         DateTime
+  creatorApplication CreatorApplication?
+}
+
+model CreatorApplication {
+  id            String                   @id @default(cuid())
+  email         String                   @unique
+  name          String
+  username      String                   @unique
+  status        CreatorApplicationStatus @default(PENDING)
+  inviteTokenId String                   @unique
+  createdAt     DateTime                 @default(now())
+  updatedAt     DateTime                 @updatedAt
+  inviteToken   InviteToken              @relation(fields: [inviteTokenId], references: [id], onDelete: Cascade)
+}
+
+model AdminUser {
+  id                  String         @id @default(uuid())
+  email               String         @unique
+  name                String
+  role                AdminRole
+  status              AdminStatus    @default(active)
+  passwordHash        String
+  mfaSecret           String?
+  pendingMfaSecret    String?
+  mfaEnabled          Boolean        @default(false)
+  createdAt           DateTime       @default(now())
+  createdBy           String?
+  lastLoginAt         DateTime?
+  failedLoginAttempts Int            @default(0)
+  lockedUntil         DateTime?
+  sessions            AdminUserSession[]
+}
+
+model AdminUserSession {
+  id            String    @id @default(uuid())
+  adminUserId   String
+  token         String    @unique
+  ipAddress     String
+  userAgent     String
+  createdAt     DateTime  @default(now())
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  revokedBy     String?
+  revokedReason String?
+  lastActiveAt  DateTime  @default(now())
+  adminUser     AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+}
+
+model AdminAuditLog {
+  id            String   @id @default(uuid())
+  adminUserId   String
+  adminEmail    String
+  action        String
+  targetType    String?
+  targetId      String?
+  previousValue String?
+  newValue      String?
+  reason        String?
+  requestId     String
+  ipAddress     String
+  sessionId     String?
+  outcome       String
+  timestamp     DateTime @default(now())
+}
+
+model UserNotificationSetting {
+  id            Int      @id @default(autoincrement())
+  userId        String   @unique
+  subscriptions Boolean  @default(true)
+  comments      Boolean  @default(true)
+  likes         Boolean  @default(true)
+  mentions      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model BusinessPage {
+  id                 String               @id @default(cuid())
+  ownerId            String
+  name               String
+  category           String
+  about              String?              @db.Text
+  bio                String?              @db.Text
+  logo               String?
+  coverPhoto         String?
+  status             String               @default("PENDING")
+  rejectionReason    String?              @db.Text
+  address            String?
+  location           String?
+  phone              String?
+  website            String?
+  openHours          String?
+  actionButton       String?              @default("Send Message")
+  actionDestination  String?
+  businessLicenseUrl String?
+  shareRegisterUrl   String?
+  nationalIdUrl      String?
+  nationalIdFullName String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @default(now()) @updatedAt
+  halalCertified     Boolean              @default(false)
+  halalCertificateNo String?
+  halalValidUntil    DateTime?
+  ourValues          String[]             @default([])
+  followersCount     Int                  @default(0)
+  viewsCount         Int                  @default(0)
+  owner              User                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  follows            BusinessPageFollow[]
+  posts              Post[]
+}
+
+model BusinessPageFollow {
+  id        String       @id @default(cuid())
+  userId    String
+  pageId    String
+  createdAt DateTime     @default(now())
+  page      BusinessPage @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, pageId])
+}
+
+model MarketplaceDeal {
+  id                                  Int                      @id @default(autoincrement())
+  listingId                           Int
+  buyerId                             String
+  sellerId                            String
+  agreedPrice                         Float
+  currency                            String                   @default("PKR")
+  paymentMethod                       MarketplacePaymentMethod @default(CASH)
+  status                              MarketplaceDealStatus    @default(RESERVED)
+  offerId                             Int?                     @unique
+  meetupNote                          String?
+  createdAt                           DateTime                 @default(now())
+  completedAt                         DateTime?
+  cancelledAt                         DateTime?
+  buyer                                User                     @relation("MarketplaceDeal_buyerIdToUser", fields: [buyerId], references: [id], onDelete: Cascade)
+  listing                              MarketplaceListing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  offer                                MarketplaceOffer?        @relation(fields: [offerId], references: [id])
+  seller                               User                     @relation("MarketplaceDeal_sellerIdToUser", fields: [sellerId], references: [id], onDelete: Cascade)
+  reviews                              MarketplaceReview[]
+
+  @@index([buyerId, status])
+  @@index([listingId])
+  @@index([sellerId, status])
+}
+
+model MarketplaceListing {
+  id                                          Int                           @id @default(autoincrement())
+  sellerId                                    String
+  title                                       String
+  description                                 String?
+  price                                       Float
+  currency                                    String                        @default("PKR")
+  category                                    MarketplaceCategory           @default(OTHER)
+  condition                                   MarketplaceListingCondition   @default(GOOD)
+  location                                    String?
+  status                                      MarketplaceListingStatus      @default(ACTIVE)
+  createdAt                                   DateTime                      @default(now())
+  updatedAt                                   DateTime                      @updatedAt
+  soldAt                                      DateTime?
+  latitude                                    Float?
+  longitude                                   Float?
+  expiresAt                                   DateTime?
+  isNegotiable                                Boolean                       @default(false)
+  quantity                                    Int                           @default(1)
+  reservedForId                               String?
+  subcategory                                 String?
+  deals                                        MarketplaceDeal[]
+  reservedFor                                  User?                         @relation("MarketplaceListing_reservedForIdToUser", fields: [reservedForId], references: [id])
+  seller                                       User                          @relation("MarketplaceListing_sellerIdToUser", fields: [sellerId], references: [id], onDelete: Cascade)
+  attributes                                   MarketplaceListingAttribute[]
+  images                                       MarketplaceListingImage[]
+  views                                        MarketplaceListingView[]
+  offers                                       MarketplaceOffer[]
+  savedBy                                      MarketplaceSavedListing[]
+  chats                                        MarketplaceChat[]
+
+  @@index([sellerId])
+  @@index([status, category, createdAt])
+  @@index([status, category, subcategory])
+  @@index([status, expiresAt])
+  @@index([status, latitude, longitude])
+  @@index([status, price])
+}
+
+model MarketplaceListingAttribute {
+  id                 Int                @id @default(autoincrement())
+  listingId          Int
+  key                String
+  value              String
+  listing            MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, key])
+  @@index([key, value])
+}
+
+model MarketplaceListingImage {
+  id                 Int                @id @default(autoincrement())
+  listingId          Int
+  fileName           String
+  position           Int                @default(0)
+  createdAt          DateTime           @default(now())
+  listing            MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+}
+
+model MarketplaceListingView {
+  id                 Int                @id @default(autoincrement())
+  listingId          Int
+  userId             String
+  createdAt          DateTime           @default(now())
+  listing            MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([listingId, userId])
+  @@index([listingId])
+}
+
+model MarketplaceOffer {
+  id                                   Int                    @id @default(autoincrement())
+  listingId                            Int
+  buyerId                              String
+  sellerId                             String
+  amount                               Float
+  message                              String?
+  status                               MarketplaceOfferStatus @default(PENDING)
+  fromSellerSide                       Boolean                @default(false)
+  parentOfferId                        Int?                   @unique
+  createdAt                            DateTime               @default(now())
+  respondedAt                          DateTime?
+  deal                                  MarketplaceDeal?
+  buyer                                 User                   @relation("MarketplaceOffer_buyerIdToUser", fields: [buyerId], references: [id], onDelete: Cascade)
+  listing                               MarketplaceListing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  parentOffer                           MarketplaceOffer?      @relation("MarketplaceOfferToMarketplaceOffer", fields: [parentOfferId], references: [id])
+  counterOffer                          MarketplaceOffer?      @relation("MarketplaceOfferToMarketplaceOffer")
+  seller                                User                   @relation("MarketplaceOffer_sellerIdToUser", fields: [sellerId], references: [id], onDelete: Cascade)
+
+  @@index([buyerId, status])
+  @@index([listingId, status])
+  @@index([sellerId, status])
+}
+
+model MarketplaceReview {
+  id                                   Int                   @id @default(autoincrement())
+  dealId                               Int
+  raterId                              String
+  rateeId                              String
+  role                                 MarketplaceReviewRole
+  stars                                Int
+  comment                              String?
+  createdAt                            DateTime              @default(now())
+  deal                                  MarketplaceDeal       @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  ratee                                 User                  @relation("MarketplaceReview_rateeIdToUser", fields: [rateeId], references: [id], onDelete: Cascade)
+  rater                                 User                  @relation("MarketplaceReview_raterIdToUser", fields: [raterId], references: [id], onDelete: Cascade)
+
+  @@unique([dealId, raterId])
+  @@index([rateeId, role])
+}
+
+model MarketplaceSavedListing {
+  id                 Int                @id @default(autoincrement())
+  userId             String
+  listingId          Int
+  createdAt          DateTime           @default(now())
+  listing            MarketplaceListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  user               User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listingId])
+}
+
+
+model MarketplaceSavedSearch {
+  id            Int      @id @default(autoincrement())
+  userId        String
+  /// What the user called it — defaults to a summary built from the filters.
+  name          String
+  /// e.g. `category=VEHICLES&maxPrice=200000&condition=NEW,LIKE_NEW`.
+  queryString   String
+  /// Off makes this a bookmark only: still re-runnable by hand, but never notifies.
+  notify        Boolean  @default(true)
+  /// Watermark for the sweep — listings created after this have not been alerted on yet.
+  /// Moving it forward is what stops a second run re-notifying the same matches.
+  lastCheckedAt DateTime @default(now())
+  /// Watermark for the unread badge, moved when the user actually opens the search. Kept
+  /// apart from `lastCheckedAt` because the sweep runs on its own schedule — sharing one
+  /// column would let a background run clear a badge the user never saw.
+  lastOpenedAt  DateTime @default(now())
+  createdAt     DateTime @default(now())
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([notify, lastCheckedAt])
+}
+
+model MarketplaceChat {
+  id             Int       @id @default(autoincrement())
+  listingId      Int
+  buyerId        String
+  /// Denormalised from the listing so the Selling tab can filter without a join.
+  sellerId       String
+  lastMessageAt  DateTime  @default(now())
+  /// Hidden from that side's inbox. The thread stays live — a new message unhides it.
+  buyerArchived  Boolean   @default(false)
+  sellerArchived Boolean   @default(false)
+  /// When each side last opened the thread. Null means never opened.
+  buyerReadAt    DateTime?
+  sellerReadAt   DateTime?
+  createdAt      DateTime  @default(now())
+
+  listing  MarketplaceListing       @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  buyer    User                     @relation("MarketplaceChat_buyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  seller   User                     @relation("MarketplaceChat_seller", fields: [sellerId], references: [id], onDelete: Cascade)
+  messages MarketplaceChatMessage[]
+
+  /// One thread per buyer per listing — reopening the item resumes the same chat.
+  @@unique([listingId, buyerId])
+  @@index([buyerId, lastMessageAt])
+  @@index([sellerId, lastMessageAt])
+}
+
+model MarketplaceChatMessage {
+  id        Int      @id @default(autoincrement())
+  chatId    Int
+  senderId  String
+  body      String
+  createdAt DateTime @default(now())
+
+  chat   MarketplaceChat @relation(fields: [chatId], references: [id], onDelete: Cascade)
+  sender User            @relation("MarketplaceChatMessage_sender", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([chatId, createdAt])
+}
+
+model UserInterest {
+  userId      String
+  interestKey String
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, interestKey])
+  @@index([interestKey])
+}
+
+model UserPrivacySetting {
+  id                   Int      @id @default(autoincrement())
+  userId               String   @unique
+  privateSubscriptions Boolean  @default(true)
+  allowMentions        Boolean  @default(true)
+  activityOnChannel    Boolean  @default(true)
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum UserModerationStatus {
+  ACTIVE
+  WARNED
+  SUSPENDED
+  BANNED
+}
+
+enum ActivityType {
+  CREATE_FOLLOW
+  POST_LIKE
+  POST_REPOST
+  POST_QUOTE
+  POST_MENTION
+  CREATE_COMMENT
+  COMMENT_LIKE
+  COMMENT_MENTION
+  CREATE_REPLY
+  REPLY_LIKE
+  REPLY_MENTION
+  MARKETPLACE_OFFER_RECEIVED
+  MARKETPLACE_OFFER_ACCEPTED
+  MARKETPLACE_OFFER_DECLINED
+  MARKETPLACE_OFFER_COUNTERED
+  MARKETPLACE_ITEM_SOLD
+  MARKETPLACE_LISTING_SAVED
+  MARKETPLACE_PRICE_DROP
+  MARKETPLACE_LISTING_EXPIRING
+  MARKETPLACE_REVIEW_RECEIVED
+  MARKETPLACE_SAVED_SEARCH_MATCH
+  MARKETPLACE_MESSAGE_RECEIVED
+  BUSINESS_PAGE_APPROVED
+  BUSINESS_PAGE_REJECTED
+  BUSINESS_PAGE_BLOCKED
+  AD_SET_APPROVED
+  AD_SET_REJECTED
+  AD_APPROVED
+  AD_REJECTED
+  AD_CAMPAIGN_APPROVED
+  AD_CAMPAIGN_REJECTED
+  ADVERTISER_ACCOUNT_SUBMITTED
+  ADVERTISER_ACCOUNT_APPROVED
+  ADVERTISER_ACCOUNT_REJECTED
+  ADVERTISER_ACCOUNT_SUSPENDED
+  ADVERTISER_WALLET_CREDITED
+  FRIEND_REQUEST_ACCEPTED
+  CONTENT_REMOVED
+  ACCOUNT_SUSPENDED
+  WARNING
+}
+
+enum FriendRequestStatus {
+  PENDING
+  DECLINED
+}
+
+enum VisualMediaType {
+  PHOTO
+  VIDEO
+}
+
+enum PostVisibility {
+  PUBLIC
+  UNLISTED
+  PRIVATE
+}
+
+enum PostType {
+  POST
+  VIDEO
+  SHORT
+  PODCAST
+  LIVE
+}
+
+enum Gender {
+  FEMALE
+  MALE
+}
+
+enum RelationshipStatus {
+  SINGLE
+  IN_A_RELATIONSHIP
+  ENGAGED
+  MARRIED
+  DIVORCED
+  FATHER
+  MOTHER
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum ChannelRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ChannelCategory {
+  GAMING
+  MUSIC
+  EDUCATION
+  ENTERTAINMENT
+  TECH
+  SPORTS
+  LIFESTYLE
+  NEWS
+  BUSINESS
+  SCIENCE
+  COOKING
+  TRAVEL
+  FITNESS
+  FASHION
+  ART
+  COMEDY
+  PETS
+  OTHER
+}
+
+enum VideoCategory {
+  GAMING
+  MUSIC
+  EDUCATION
+  ENTERTAINMENT
+  TECH
+  SPORTS
+  LIFESTYLE
+  NEWS
+  BUSINESS
+  SCIENCE
+  COOKING
+  TRAVEL
+  FITNESS
+  FASHION
+  ART
+  COMEDY
+  PETS
+  HISTORY
+  ARABIC
+  OTHER
+}
+
+enum VideoSource {
+  UPLOAD
+  GDRIVE
+  YOUTUBE
+}
+
+enum VideoQuality {
+  P360
+  P480
+  P720
+  P1080
+}
+
+enum TranscodeStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum VideoStatus {
+  UPLOADING
+  PROCESSING
+  READY
+  FAILED
+}
+
+enum VideoVisibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+}
+
+enum ReportTargetType {
+  VIDEO
+  VIDEO_COMMENT
+  POST
+  COMMENT
+  CHANNEL
+  USER
+  MARKETPLACE_LISTING
+}
+
+enum ReportReason {
+  SPAM
+  HATE
+  HARASSMENT
+  SEXUAL
+  VIOLENCE
+  SCAM
+  COPYRIGHT
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  UNDER_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+enum ModerationActionType {
+  HIDE_CONTENT
+  DELETE_CONTENT
+  WARN_USER
+  SUSPEND_USER
+  BAN_USER
+  RESTORE_CONTENT
+  UNBAN_USER
+}
+
+enum RateLimitAction {
+  COMMENT
+  POST
+  VIDEO_UPLOAD
+  REPORT
+  API
+  TRACK_EVENT
+  TRACK_EVENT_BATCH
+  MARKETPLACE_LISTING
+  MARKETPLACE_OFFER
+  AD_CAMPAIGN
+  MARKETPLACE_MESSAGE
+}
+
+enum ModerationStatus {
+  ACTIVE
+  HIDDEN
+  REMOVED_BY_ADMIN
+  SUSPENDED
+  RESTRICTED
+  DELETED
+}
+
+enum ModerationReason {
+  SPAM
+  HATE
+  HARASSMENT
+  COPYRIGHT
+  POLICY_VIOLATION
+  OTHER
+}
+
+enum UserLifecycleType {
+  SIGNUP_COMPLETED
+  ONBOARDING_STARTED
+  ONBOARDING_COMPLETED
+  PROFILE_COMPLETED
+  FIRST_POST
+  FIRST_VIDEO
+  FIRST_COMMENT
+  FIRST_FOLLOW
+  FIRST_LIKE
+  INACTIVE_7_DAYS
+  INACTIVE_14_DAYS
+  INACTIVE_30_DAYS
+  INACTIVE_90_DAYS
+  REACTIVATED
+  ACCOUNT_DELETED
+}
+
+enum FeedbackType {
+  GENERAL
+  BUG_REPORT
+  FEATURE_REQUEST
+  EXIT_SURVEY
+  NPS_SURVEY
+  SATISFACTION
+}
+
+enum ContentType {
+  POST
+  VIDEO
+  COMMENT
+  PROFILE
+  CHANNEL
+}
+
+enum InteractionType {
+  VIEW
+  CLICK
+  LIKE
+  COMMENT
+  SHARE
+  SAVE
+  SKIP
+  REPORT
+  PLAY_VIDEO
+  PAUSE_VIDEO
+  COMPLETE_VIDEO
+}
+
+enum AdCampaignStatus {
+  DRAFT
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum AdCreativeType {
+  IMAGE_BANNER
+  VIDEO_AD
+  NATIVE_AD
+  TEXT_AD
+}
+
+/// MVP objective set per the ads roadmap doc (Section 3: MVP Cut Summary).
+enum AdCampaignObjective {
+  AWARENESS
+  TRAFFIC
+  ENGAGEMENT
+}
+
+/// Phase 0/4 content-policy declaration (roadmap doc: Halal-compliance content policy).
+/// GENERAL needs no declaration. FINANCIAL_SERVICES/HEALTH_WELLNESS/CHARITY_FUNDRAISING/
+/// MATRIMONIAL_FAMILY/EMPLOYMENT are allowed but flagged for extra admin-review scrutiny.
+/// ALCOHOL/GAMBLING/INTEREST_BASED_FINANCE/ADULT_CONTENT/NON_HALAL_FOOD are prohibited —
+/// blocked at submission (see PROHIBITED_AD_CONTENT_CATEGORIES in adsManager.ts), never
+/// meant to be persisted, kept in the enum for defensive rendering only.
+enum AdContentCategory {
+  GENERAL
+  FINANCIAL_SERVICES
+  HEALTH_WELLNESS
+  CHARITY_FUNDRAISING
+  MATRIMONIAL_FAMILY
+  EMPLOYMENT
+  ALCOHOL
+  GAMBLING
+  INTEREST_BASED_FINANCE
+  ADULT_CONTENT
+  NON_HALAL_FOOD
+}
+
+enum AdSetStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  COMPLETED
+  REJECTED
+}
+
+enum AdStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  REJECTED
+}
+
+enum AdReviewEntityType {
+  /// First-time campaign submission (campaign + initial ad set + ad as one package).
+  CAMPAIGN
+  /// Later add/edit of an ad set under an already-submitted campaign.
+  AD_SET
+  /// Later add/edit of an ad under an already-submitted campaign.
+  AD
+}
+
+enum AdReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CHANGES_REQUESTED
+}
+
+/// Admin review queue: one CAMPAIGN item on first submit; AD_SET/AD items for later changes.
+model AdReviewRequest {
+  id           String             @id @default(cuid())
+  entityType   AdReviewEntityType
+  entityId     String
+  campaignId   Int
+  advertiserId String
+  status       AdReviewStatus     @default(PENDING)
+  summary      String
+  reason       String?
+  submittedAt  DateTime           @default(now())
+  reviewedAt   DateTime?
+  reviewedBy   String?
+
+  @@index([status, submittedAt])
+  @@index([campaignId])
+  @@index([entityType, entityId])
+  @@index([advertiserId])
+}
+
+enum PlaylistVisibility {
+  PUBLIC
+  PRIVATE
+  UNLISTED
+}
+
+enum ImportJobStatus {
+  queued
+  processing
+  completed
+  failed
+  cancelled
+}
+
+enum ImportJobFileStatus {
+  queued
+  pending
+  uploading
+  done
+  failed
+  cancelled
+}
+
+enum UserSegmentType {
+  PASSIVE_CONSUMER
+  INTERACTIVE_CONSUMER
+  COMMUNITY_PARTICIPANT
+  CONTENT_CREATOR
+  SUPER_USER
+  AT_RISK
+  DORMANT
+}
+
+enum LiveStreamStatus {
+  PENDING
+  LIVE
+  ENDED
+  FAILED
+}
+
+enum CreatorApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AdminStatus {
+  active
+  disabled
+  locked
+}
+
+enum MarketplaceCategory {
+  VEHICLES
+  PROPERTY_RENTALS
+  APPAREL
+  ELECTRONICS
+  HOME_GOODS
+  HOBBIES
+  FAMILY
+  GARDEN_OUTDOOR
+  SPORTS_OUTDOORS
+  BOOKS_MEDIA
+  TOYS_GAMES
+  PETS_SUPPLIES
+  FOOD
+  OTHER
+}
+
+enum MarketplaceDealStatus {
+  RESERVED
+  COMPLETED
+  CANCELLED
+}
+
+enum MarketplaceListingCondition {
+  NEW
+  LIKE_NEW
+  GOOD
+  FAIR
+}
+
+enum MarketplaceListingStatus {
+  ACTIVE
+  SOLD
+  DELETED
+  DRAFT
+  RESERVED
+  EXPIRED
+}
+
+enum MarketplaceOfferStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  COUNTERED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum MarketplacePaymentMethod {
+  CASH
+}
+
+enum MarketplaceReviewRole {
+  AS_SELLER
+  AS_BUYER
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  MODERATOR
+  SUPPORT_AGENT
+  OPERATIONS_ADMIN
+  ANALYST_AUDITOR
+}
+
+model AuditLog {
+  id            String   @id @default(cuid())
+  adminId       String
+  action        String
+  targetType    String
+  targetId      String
+  reason        String
+  note          String?
+  previousState String?  @db.Text
+  newState      String?  @db.Text
+  ipAddress     String?
+  userAgent     String?
+  requestId     String?
+  outcome       String   @default("SUCCESS")
+  createdAt     DateTime @default(now())
+
+  @@index([adminId])
+  @@index([targetType, targetId])
+  @@index([createdAt])
+}
+
+model AdminSession {
+  id           String   @id @default(cuid())
+  adminId      String
+  admin        User     @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  token        String   @unique
+  ipAddress    String?
+  userAgent    String?
+  expiresAt    DateTime
+  isRevoked    Boolean  @default(false)
+  lastActiveAt DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  @@index([adminId])
+  @@index([token])
+}
+
+enum ModerationCaseStatus {
+  NEW
+  UNDER_REVIEW
+  ACTION_TAKEN
+  NO_VIOLATION
+  ESCALATED
+  APPEALED
+  CLOSED
+}
+
+model ModerationCase {
+  id                  Int                  @id @default(autoincrement())
+  targetType          ReportTargetType
+  targetId            String
+  status              ModerationCaseStatus @default(NEW)
+  priorityScore       Int                  @default(0)
+  assignedModeratorId String?
+  assignedModerator   User?                @relation("assignedCases", fields: [assignedModeratorId], references: [id])
+  dueDate             DateTime?
+  reports             Report[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+
+  @@index([status])
+  @@index([priorityScore])
+  @@index([assignedModeratorId])
+}
+
+enum AppealStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUBMITTED
+  UNDER_REVIEW
+  UPHELD
+  MODIFIED
+  REVERSED
+  CLOSED
+}
+
+model Appeal {
+  id                 Int          @id @default(autoincrement())
+  moderationActionId Int?
+  userId             String
+  user               User         @relation(fields: [userId], references: [id])
+  userExplanation    String       @db.Text
+  status             AppealStatus @default(SUBMITTED)
+  originalSnapshot   String?      @db.Text
+  reviewerId         String?
+  reviewer           User?        @relation("reviewedAppeals", fields: [reviewerId], references: [id])
+  reviewReason       String?
+  reviewNotes        String?      @db.Text
+  reviewedAt         DateTime?
+  createdAt          DateTime     @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+model PlatformSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       String   @db.Text
+  category    String   @default("GENERAL")
+  description String?
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+}
+
+model SettingChangeLog {
+  id            Int      @id @default(autoincrement())
+  settingKey    String
+  previousValue String?  @db.Text
+  newValue      String   @db.Text
+  adminId       String
+  reason        String
+  createdAt     DateTime @default(now())
+
+  @@index([settingKey])
+}
+
+model FeatureFlag {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  isEnabled   Boolean  @default(false)
+  description String?
+  rules       String?  @db.Text
+  updatedBy   String?
+  updatedAt   DateTime @updatedAt
+}
+
+enum DeletionJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model UserDeletionJob {
+  id             String            @id @default(cuid())
+  userId         String
+  status         DeletionJobStatus @default(PENDING)
+  legalHold      Boolean           @default(false)
+  affectedCounts String?           @db.Text
+  requestedBy    String
+  confirmedBy    String?
+  createdAt      DateTime          @default(now())
+  completedAt    DateTime?
+  // Self-service deletion: the account is purged once this passes, unless cancelled first.
+  scheduledFor   DateTime?
+  cancelledAt    DateTime?
+
+  @@index([userId])
+  @@index([status])
+  @@index([status, scheduledFor])
+}
+
+enum NotificationStatus {
+  CREATED
+  QUEUED
+  DELIVERED
+  FAILED
+}
+
+model AdminNotificationLog {
+  id           Int                @id @default(autoincrement())
+  userId       String
+  type         String
+  channel      String             @default("IN_APP")
+  templateId   String
+  variables    String?            @db.Text
+  status       NotificationStatus @default(CREATED)
+  errorDetails String?
+  createdAt    DateTime           @default(now())
+
+  @@index([userId])
+  @@index([status])
+}
+
+// One row per POST /api/events request. Stores no payload, IP, or user identity.
+model EventApiAttempt {
+  id          BigInt    @id @default(autoincrement())
+  receivedAt  DateTime  @default(now())
+  completedAt DateTime?
+  statusCode  Int?
+
+  @@index([receivedAt])
+}
+
+// One read-only comparison run; raw Kafka payloads are never stored.
+model AnalyticsSchemaDriftCheck {
+  id                   String                        @id @default(cuid())
+  checkedAt            DateTime                      @default(now())
+  baselineVersion      String
+  clickhouseAvailable  Boolean
+  kafkaAvailable       Boolean
+  kafkaMessagesChecked Int
+  findings             AnalyticsSchemaDriftFinding[]
+
+  @@index([checkedAt])
+  @@index([baselineVersion, checkedAt])
+}
+
+model AnalyticsSchemaDriftFinding {
+  id          String                    @id @default(cuid())
+  checkId     String
+  source      String
+  fingerprint String
+  detail      String
+  check       AnalyticsSchemaDriftCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@unique([checkId, fingerprint])
+  @@index([source, fingerprint])
+}

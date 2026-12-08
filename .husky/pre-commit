@@ -1,0 +1,4 @@
+#!/bin/sh
+# Amanah Security Pre-Commit Hook
+# Block commits containing injected malware or hidden payloads
+node scripts/scan-malware.mjs --staged

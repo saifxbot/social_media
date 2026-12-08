@@ -1,0 +1,138 @@
+// ────────────────────────────────────────────────────
+// Amanah Shared Component Styling
+// Tokens mirror the reviewed Figma values without adding a styling dependency.
+:root {
+  --amanah-color-primary: #5fa0fa;
+  --amanah-color-secondary: #c3a670;
+  --amanah-color-danger: #dc2626;
+  --amanah-color-success: #16a34a;
+  --amanah-color-text: #202124;
+  --amanah-color-muted: #6f747a;
+  --amanah-color-surface: #ffffff;
+  --amanah-color-surface-muted: #f7f8fa;
+  --amanah-color-border: #e4e7ec;
+  --amanah-radius-sm: 15px;
+  --amanah-radius-md: 15px;
+  --amanah-radius-lg: 15px;
+  --amanah-radius-pill: 9999px;
+  --amanah-shadow-card: 0 10px 30px rgb(30 41 59 / 8%);
+}
+
+.dark {
+  --amanah-color-text: #ffffff;
+  --amanah-color-muted: rgb(255 255 255 / 65%);
+  --amanah-color-surface: #181a1f;
+  --amanah-color-surface-muted: #22252b;
+  --amanah-color-border: rgb(255 255 255 / 14%);
+  --amanah-shadow-card: 0 10px 30px rgb(0 0 0 / 25%);
+}
+// ────────────────────────────────────────────────────
+
+// ─── Buttons ─────────────────────────────────────────
+.amanah-btn {
+  cursor: pointer;
+  user-select: none;
+  letter-spacing: 0.01em;
+  font-weight: 500;
+
+  &:focus-visible {
+    outline: none;
+  }
+
+  &__spinner {
+    flex-shrink: 0;
+  }
+
+  &__icon-left,
+  &__icon-right {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  // Variant-specific overrides
+  &--primary {
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+  }
+
+  &--elevated {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+}
+
+// ─── Cards ───────────────────────────────────────────
+.amanah-card {
+  &--interactive {
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  &__header {
+    font-weight: 600;
+  }
+
+  &__footer {
+    font-size: 0.875rem;
+  }
+}
+
+// ─── Form Controls ───────────────────────────────────
+.amanah-input-wrapper,
+.amanah-select-wrapper {
+  width: 100%;
+}
+
+.amanah-input,
+.amanah-select {
+  &::placeholder {
+    opacity: 0.6;
+  }
+}
+
+.amanah-checkbox {
+  accent-color: #2563eb;
+  cursor: pointer;
+
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+// ─── Tabs ────────────────────────────────────────────
+.amanah-tabs {
+  width: 100%;
+}
+
+.amanah-tab-list {
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.amanah-tab {
+  cursor: pointer;
+  white-space: nowrap;
+
+  &--active {
+    position: relative;
+  }
+}
+
+.amanah-tab-panel {
+  animation: amanah-fade-in 0.2s ease-out;
+}
+
+@keyframes amanah-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

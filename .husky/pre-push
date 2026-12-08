@@ -1,0 +1,20 @@
+#!/bin/sh
+# Amanah Security Pre-Push Hook
+# Block pushing to remote repository if any malware, hidden payloads, or suspicious config modifications exist
+node scripts/scan-malware.mjs --all
+
+# Branch Guard: scan every commit being pushed with the same scanner GitHub uses.
+# Git passes one line per pushed branch on stdin: <local ref> <local sha> <remote ref> <remote sha>
+if [ -f scripts/ci-guard.mjs ]; then
+  zero=0000000000000000000000000000000000000000
+  while read -r local_ref local_sha _; do
+    [ -z "$local_sha" ] && continue
+    [ "$local_sha" = "$zero" ] && continue   # deleting a branch: nothing to scan
+    if ! node scripts/ci-guard.mjs scan --ref "$local_sha" --skip gitignore; then
+      echo ""
+      echo "🚫 PUSH BLOCKED: Branch Guard found infected or unsafe code in ${local_ref#refs/heads/} (${local_sha%"${local_sha#???????}"})."
+      echo "   Do NOT push this and do NOT run the project. Tell Rashid, then scan your computer."
+      exit 1
+    fi
+  done
+fi

@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Server version="8">
+	<Name>Amanah Live Streaming</Name>
+	<Type>origin</Type>
+	<IP>*</IP>
+
+	<!-- API Managers (Global configuration) -->
+	<Managers>
+		<API>
+			<AccessToken>amanah_ome_api_token_change_me</AccessToken>
+		</API>
+	</Managers>
+
+	<!-- Bind Settings -->
+	<Bind>
+		<!-- REST API -->
+		<Managers>
+			<API>
+				<Port>8081</Port>
+			</API>
+		</Managers>
+
+		<Providers>
+			<!-- WebRTC Ingest -->
+			<WebRTC>
+				<Signalling>
+					<Port>3333</Port>
+					<!-- For production, use TLS:
+					<TLSPort>3333</TLSPort>
+					-->
+				</Signalling>
+				<IceCandidates>
+					<!-- Local/dev: TcpForce breaks Docker TURN (browser: "TURN server appears to be broken").
+					     Prefer host UDP candidates; keep TcpRelay as optional fallback. Re-enable TcpForce in prod NAT setups. -->
+					<TcpRelay>${env:OME_HOST_IP:127.0.0.1}:3478</TcpRelay>
+					<TcpForce>false</TcpForce>
+					<IceCandidate>${env:OME_HOST_IP:127.0.0.1}:10000-10005/udp</IceCandidate>
+				</IceCandidates>
+			</WebRTC>
+		</Providers>
+
+		<Publishers>
+			<!-- WebRTC Playback -->
+			<WebRTC>
+				<Signalling>
+					<Port>3333</Port>
+					<!-- For production, use TLS:
+					<TLSPort>3333</TLSPort>
+					-->
+				</Signalling>
+				<IceCandidates>
+					<TcpRelay>${env:OME_HOST_IP:127.0.0.1}:3478</TcpRelay>
+					<TcpForce>false</TcpForce>
+					<IceCandidate>${env:OME_HOST_IP:127.0.0.1}:10000-10005/udp</IceCandidate>
+				</IceCandidates>
+			</WebRTC>
+
+			<!-- LL-HLS Playback -->
+			<LLHLS>
+				<Port>3334</Port>
+				<!-- For production, use TLS:
+				<TLSPort>3334</TLSPort>
+				-->
+			</LLHLS>
+		</Publishers>
+	</Bind>
+
+	<VirtualHosts>
+		<VirtualHost>
+			<Name>default</Name>
+
+			<Host>
+				<Names>
+					<Name>*</Name>
+				</Names>
+			</Host>
+
+			<!-- Signed Policy (disabled for development) -->
+			<SignedPolicy>
+				<PolicyQueryKeyName>policy</PolicyQueryKeyName>
+				<SignatureQueryKeyName>signature</SignatureQueryKeyName>
+				<SecretKey>amanah_signed_policy_secret</SecretKey>
+
+				<Enables>
+					<Providers>false</Providers>
+					<Publishers>false</Publishers>
+				</Enables>
+			</SignedPolicy>
+
+			<Applications>
+				<Application>
+					<Name>live</Name>
+					<Type>live</Type>
+
+					<!-- Output Profiles define transcoding behavior -->
+					<OutputProfiles>
+						<OutputProfile>
+							<Name>transcode</Name>
+							<OutputStreamName>${OriginStreamName}</OutputStreamName>
+							<Encodes>
+								<Video>
+									<Name>h264_default</Name>
+									<Codec>h264</Codec>
+									<Bitrate>2000000</Bitrate>
+									<Framerate>30</Framerate>
+									<KeyFrameInterval>60</KeyFrameInterval>
+									<BypassIfMatch>
+										<Codec>eq</Codec>
+									</BypassIfMatch>
+								</Video>
+								<Audio>
+									<Name>aac_default</Name>
+									<Codec>aac</Codec>
+									<Bitrate>128000</Bitrate>
+									<Samplerate>48000</Samplerate>
+									<Channel>2</Channel>
+									<BypassIfMatch>
+										<Codec>eq</Codec>
+									</BypassIfMatch>
+								</Audio>
+							</Encodes>
+						</OutputProfile>
+					</OutputProfiles>
+
+					<!-- Providers: How streams come IN -->
+					<Providers>
+						<WebRTC>
+							<Timeout>30000</Timeout>
+						</WebRTC>
+					</Providers>
+
+					<!-- Publishers: How streams go OUT -->
+					<Publishers>
+
+						<!-- WebRTC Publisher (ultra-low latency playback) -->
+						<WebRTC>
+							<Timeout>30000</Timeout>
+						</WebRTC>
+
+						<!-- LL-HLS Publisher (scalable low-latency playback) -->
+						<LLHLS>
+							<ChunkDuration>0.5</ChunkDuration>
+							<SegmentDuration>6</SegmentDuration>
+							<SegmentCount>10</SegmentCount>
+							<CrossDomains>
+								<Url>*</Url>
+							</CrossDomains>
+						</LLHLS>
+
+						<!-- File Publisher for Live Recording (VOD) -->
+						<FILE>
+							<RootPath>/opt/ovenmediaengine/bin/records</RootPath>
+							<FilePath>/${Stream}.mp4</FilePath>
+							<InfoPath>/${Stream}.xml</InfoPath>
+						</FILE>
+					</Publishers>
+				</Application>
+			</Applications>
+		</VirtualHost>
+	</VirtualHosts>
+</Server>

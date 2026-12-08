@@ -1,0 +1,5 @@
+#!/bin/sh
+# Amanah Security Post-Merge Hook
+# The config infector has re-entered this repo repeatedly through merges from
+# infected branches. Fail loudly here rather than at the next build.
+node scripts/scan-malware.mjs

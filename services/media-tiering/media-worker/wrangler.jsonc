@@ -1,0 +1,118 @@
+// This is the LIVE configuration: `npm run deploy` updates the production Worker with exactly
+// this file. For another Cloudflare account, first change account_id, d1_databases[0].database_id,
+// MEDIA_BASE_URL, ALLOWED_ORIGINS and HOSTBRR_BOXES (README, Setup). Secrets are wrangler
+// secrets, never in this file.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "media-worker",
+  // A deploy with the wrong credentials then fails instead of creating a Worker elsewhere.
+  "account_id": "41a0537b71521c7deb86554c872ebdd2",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-22",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // Serve on the dedicated media domain (a Cloudflare zone that is NOT the main
+  // site's domain, so the main domain's DNS stays independent of Cloudflare).
+  // "routes": [{ "pattern": "media.example-media.net", "custom_domain": true }],
+  // Served on media-worker.<subdomain>.workers.dev until the media domain is set up; then
+  // uncomment routes and set this to false (*.workers.dev bypasses that zone's WAF and
+  // rate-limiting rules).
+  "workers_dev": true,
+
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    // Signed URLs carry their signature in the query string; keep it out of logs.
+    "redact_query_string": true
+  },
+
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "media-db",
+      "database_id": "9e1b8045-e21c-4072-8934-e80aa3e7a9d5",
+      "migrations_dir": "migrations"
+    }
+  ],
+
+  // R2 Standard (not Infrequent Access): hot videos are read constantly.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "media-hot" }],
+
+  "workflows": [
+    { "name": "promote-video", "binding": "PROMOTE", "class_name": "PromoteVideo" }
+  ],
+
+  "triggers": {
+    // Every minute: R2 health probe. Every 15 minutes: demotion + cleanup.
+    "crons": ["* * * * *", "*/15 * * * *"]
+  },
+
+  "vars": {
+    // Public base URL of this Worker (signed R2 playback URLs are built on it).
+    "MEDIA_BASE_URL": "https://media-worker.muhammedibnabdulaziz.workers.dev",
+
+    // Origins allowed to read media through fetch/XHR (hls.js, MSE players).
+    // Plain <video src> playback does not need CORS.
+    "ALLOWED_ORIGINS": "https://amanah-dev.islamicapps.ai,https://amanah-dev.duckdns.org",
+
+    // One entry per HostBrr StorageBox. "baseUrl" is the box's DNS-only HTTPS
+    // hostname; "bunnyBaseUrl" is the Bunny pull zone whose origin is that box
+    // (add bunnyBaseUrl once the Bunny failover zone exists).
+    // "library" is the HostBrr public site holding the imported YouTube library
+    // (<creator>/videos/<video>/source.mp4): "public": true means files are fetched
+    // there as plain URLs, unsigned. Its baseUrl is files.islamicapps.ai, the DNS-only name
+    // for the same folder: media.islamicapps.ai is proxied by Cloudflare, whose terms restrict
+    // video stored outside Cloudflare going through its CDN. Library videos are registered on
+    // their first watch (and by the daily warm-up).
+    "HOSTBRR_BOXES": {
+      "box1": { "baseUrl": "https://islamicapps.ai" },
+      "library": { "baseUrl": "https://files.islamicapps.ai", "public": true }
+    },
+
+    "POLICY": {
+      // Promote when this many different viewers have a meaningful view of a cold video...
+      "promoteMinViews": 3,
+      // ...within this many days.
+      "promoteWindowDays": 7,
+      // ...or when the bytes streamed from HostBrr within those days reach this many
+      // times the file size (estimated from watch time). 0 turns this rule off.
+      "promoteBytesFactor": 1,
+      // A view is meaningful after this many seconds actually played...
+      "meaningfulSeconds": 30,
+      // ...or this fraction of the duration, whichever comes first.
+      "meaningfulFraction": 0.2,
+      // Videos published within this many days are "recent" and are never demoted while
+      // still recent (whatever recentPromotion says)...
+      "recentDays": 14,
+      // ...and with "off" they are promoted by the same rules as every other video (3 viewers /
+      // bandwidth). "view" copies a recent video at its first meaningful view, "upload" as soon
+      // as it is registered. "upload" is the product decision of 2 Nov 2026: every new video
+      // (user upload or new YouTube scrape) is copied to R2 when it is registered.
+      "recentPromotion": "upload",
+      // Hot videos with no meaningful view for this many days go back to cold.
+      "demoteIdleDays": 30,
+      // Lifetime of a playback URL. Must cover a full watch incl. pauses.
+      "playbackTtlSeconds": 21600,
+      // Abuse limits per viewer and UTC day: meaningful views and seconds of watching
+      // that count toward promotion. Beyond them a viewer's reports are ignored.
+      "viewerDailyViews": 300,
+      "viewerDailyWatchSeconds": 21600,
+      // At most this many GB copied to R2 per UTC day by the automatic rules (0 = no limit)...
+      "dailyPromotionGB": 1000,
+      // ...and at most this many GB of videos in R2 at once, so no number of fake viewers
+      // can run R2 storage past it (0 = no limit). Manual promotions don't count. 8000 leaves
+      // room for the launch warm-up (the last 6 months, about 4.5 TB) plus videos that reach
+      // R2 by the 3-viewer rule.
+      "maxHotGB": 8000
+    }
+  },
+
+  "secrets": {
+    "required": [
+      "API_KEY",
+      "MEDIA_SIGNING_KEY",
+      "HOSTBRR_SIGNING_KEY",
+      "BUNNY_TOKEN_KEY"
+    ]
+  }
+}

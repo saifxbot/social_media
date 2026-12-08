@@ -1,0 +1,312 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  html,
+  body {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* Global text overflow protection: guarantees long continuous strings, numbers, and URLs wrap without container clipping */
+  p,
+  span,
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6,
+  a,
+  label,
+  li,
+  td,
+  th {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  img,
+  video,
+  canvas,
+  svg {
+    max-width: 100%;
+  }
+
+  :root {
+    color-scheme: light;
+    --background: 250 252 255;
+    --foreground: 15 23 42;
+    --card: 248 250 255;
+    --card-foreground: 15 40 100;
+    --popover: 248 250 254;
+    --popover-foreground: 15 35 80;
+    --primary: 95 160 250;
+    --primary-foreground: 240 248 255;
+    --primary-accent: 59 130 246;
+    --secondary: 195 166 112;
+    --secondary-foreground: 71 85 105;
+    --secondary-accent: 226 232 240;
+    --muted: 203 213 225;
+    --muted-foreground: 71 85 105;
+    --accent: 29 78 216;
+    --accent-foreground: 240 248 255;
+    --success: 240 253 244;
+    --success-foreground: 22 163 74;
+    --warning: 255 251 235;
+    --warning-foreground: 120 53 15;
+    --destructive: 254 242 242;
+    --destructive-foreground: 220 38 38;
+    --border: 219 234 254;
+    --input: 241 245 249;
+    --ring: 1rem;
+    --grey: 240 240 240;
+    --light-gray: 143 141 147;
+  }
+  .dark {
+    color-scheme: dark;
+    --background: 15 23 42;
+    --foreground: 241 245 249;
+    --card: 30 41 59;
+    --card-foreground: 186 230 253;
+    --popover: 30 41 59;
+    --popover-foreground: 248 250 252;
+    --primary: 95 160 250;
+    --primary-foreground: 15 23 42;
+    --primary-accent: 59 130 246;
+    --secondary: 195 166 112;
+    --secondary-foreground: 203 213 225;
+    --secondary-accent: 71 85 105;
+    --muted: 71 85 105;
+    --muted-foreground: 203 213 225;
+    --accent: 30 64 175;
+    --accent-foreground: 219 234 254;
+    --success: 22 101 52;
+    --success-foreground: 187 247 208;
+    --warning: 69 26 3;
+    --warning-foreground: 253 230 138;
+    --destructive: 185 28 28;
+    --destructive-foreground: 254 226 226;
+    --border: 51 65 85;
+    --input: 51 65 85;
+    --grey: 240 240 240;
+    --light-gray: 143 141 147;
+  }
+
+  /* A visible semantic fallback for legacy form controls that do not declare
+     their own placeholder colour. Component-level placeholder utilities still
+     override this rule when a field has a deliberate light background. */
+  input::placeholder,
+  textarea::placeholder {
+    color: rgb(var(--muted-foreground));
+    opacity: 1;
+  }
+
+  /* width */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  /* Track */
+  ::-webkit-scrollbar-track {
+    background: rgb(var(--background));
+  }
+
+  /* Handle */
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--muted));
+  }
+
+  /* Handle on hover */
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--muted-foreground));
+  }
+}
+
+@layer components {
+  .link {
+    @apply rounded-sm decoration-blue-500 decoration-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500;
+  }
+}
+
+/* Native OS popups (select, date, time) follow `color-scheme`, not Tailwind
+   classes. Bind them to the app theme so light mode never inherits the OS
+   dark appearance, and dark mode stays dark. */
+select,
+input[type='date'],
+input[type='datetime-local'],
+input[type='time'],
+input[type='week'],
+input[type='month'] {
+  color-scheme: light;
+}
+
+.dark select,
+.dark input[type='date'],
+.dark input[type='datetime-local'],
+.dark input[type='time'],
+.dark input[type='week'],
+.dark input[type='month'] {
+  color-scheme: dark;
+}
+
+option,
+optgroup {
+  background-color: var(--amanah-surface, rgb(var(--popover)));
+  color: var(--amanah-text, rgb(var(--popover-foreground)));
+}
+
+/* Fix webkit browser autofill text contrast across themes */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #0f172a !important;
+  transition: background-color 99999s ease-in-out 0s !important;
+}
+
+.dark input:-webkit-autofill,
+.dark input:-webkit-autofill:hover,
+.dark input:-webkit-autofill:focus,
+.dark input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0px 1000px #1e293b inset !important;
+  transition: background-color 99999s ease-in-out 0s !important;
+}
+
+/* Admin login: force readable text even if html.dark is missing temporarily */
+.admin-login-input {
+  color: #f8fafc !important;
+  -webkit-text-fill-color: #f8fafc;
+}
+.admin-login-input::placeholder {
+  color: #6b7280 !important;
+  -webkit-text-fill-color: #6b7280;
+  opacity: 1;
+}
+.admin-login-input:-webkit-autofill,
+.admin-login-input:-webkit-autofill:hover,
+.admin-login-input:-webkit-autofill:focus,
+.admin-login-input:-webkit-autofill:active {
+  -webkit-text-fill-color: #f8fafc !important;
+  -webkit-box-shadow: 0 0 0px 1000px #161616 inset !important;
+  caret-color: #f8fafc;
+}
+
+/* Slim scrollbar utility */
+.slim-scrollbar::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+.slim-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+.slim-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.4);
+  border-radius: 9999px;
+}
+.slim-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(156, 163, 175, 0.7);
+}
+.slim-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(156, 163, 175, 0.4) transparent;
+}
+
+/* Horizontal rows remain swipeable without exposing a browser scrollbar. */
+.scrollbar-hide,
+[class*='overflow-x-auto'],
+[class*='overflow-x-scroll'] {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar,
+[class*='overflow-x-auto']::-webkit-scrollbar,
+[class*='overflow-x-scroll']::-webkit-scrollbar {
+  display: none;
+  height: 0;
+}
+
+/* Hover Carousel navigation buttons */
+.hover-carousel-btn {
+  opacity: 0;
+  transition: opacity 0.2s ease-in-out;
+  background-color: rgb(var(--card) / 0.8) !important;
+  color: rgb(var(--foreground)) !important;
+  border: 1px solid rgb(var(--border) / 0.5) !important;
+}
+
+.hover-carousel-btn:hover {
+  background-color: rgb(var(--primary)) !important;
+  color: rgb(var(--primary-foreground)) !important;
+}
+
+.group:hover .hover-carousel-btn {
+  opacity: 1;
+}
+
+/* Marketplace map — price bubbles instead of Leaflet's default pin, and popups themed
+   to match the app rather than Leaflet's stock white card. */
+.marketplace-price-pin span {
+  display: inline-block;
+  transform: translate(-50%, -50%);
+  padding: 3px 9px;
+  border-radius: 9999px;
+  background-color: rgb(var(--card));
+  color: rgb(var(--foreground));
+  border: 1px solid rgb(var(--border));
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.2);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.marketplace-price-pin:hover span,
+.marketplace-price-pin:focus span {
+  background-color: rgb(var(--primary));
+  color: rgb(var(--primary-foreground));
+  border-color: rgb(var(--primary));
+  z-index: 1000;
+}
+
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background-color: rgb(var(--card));
+  color: rgb(var(--foreground));
+}
+
+.leaflet-popup-content {
+  margin: 10px 12px;
+}
+
+/* Leaflet's own controls sit above the app's dialogs otherwise. */
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 20;
+}
+
+/* Keep status feedback visible while respecting users who request less motion. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,29 @@
+=== Amanah restore drill 2026-10-18T20:54:44+00:00 ===
+Source: docker amanah-postgres / amana (pg_dump 18)
+Scratch: amana_restore_drill
+
+-- Create scratch (idempotent)
+NOTICE:  database "amana_restore_drill" does not exist, skipping
+-- pg_dump via server container (version match)
+-rw-r--r-- 1 abdu abdu 383K Oct 18 23:54 /tmp/amanah-pg-drill-host.dump
+-- pg_restore via server container into scratch
+pg_restore: clean exit
+-- Verify reads (psql)
+      tbl       |  n  
+----------------+-----
+ User           | 101
+ User_admin     | 1
+ Video          | 0
+ VideoTranscode | 0
+ AuditLog       | 1
+(5 rows)
+
+            id             |          email          |    role     
+---------------------------+-------------------------+-------------
+ cseedadmin000000000000001 | superadmin@platform.com | SUPER_ADMIN
+(1 row)
+
+-- Verify reads (Prisma against scratch DATABASE_URL)
+{"users":101,"admins":1,"videos":0,"media":0,"appReadOk":true}
+-- Cleanup
+RESULT=PASS

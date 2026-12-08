@@ -1,0 +1,14 @@
+# Local development override for docker-compose.analytics.yml
+#
+# The base file advertises the broker as amanah-dev.duckdns.org:29092, which is
+# correct on the server but unreachable from a dev machine. KafkaJS resolves the
+# advertised address after bootstrapping, so without this override a local broker
+# accepts the first connection and then hands out an address that fails.
+#
+# Usage (from infra/):
+#   docker compose -f docker-compose.analytics.yml -f docker-compose.analytics.local.yml up -d zookeeper kafka kafka-init
+
+services:
+  kafka:
+    environment:
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092

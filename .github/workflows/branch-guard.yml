@@ -1,0 +1,330 @@
+name: Branch Guard
+
+# Protects dev and production on the free GitHub plan.
+#
+# On every push to dev/production it:
+#   1. scans the pushed commit for the PolinRider malware family
+#   2. refuses force pushes / rewritten history (unless an admin switched on maintenance mode)
+#   3. if the push is malicious: puts the branch back on the last APPROVED commit before this push,
+#      marks the commit "branch-guard: failure" and opens an alert issue listing every removed commit
+#   4. if clean: marks the commit "branch-guard: success" (a commit status, like a CI check)
+#   5. hygiene problems (.env committed, .gitignore edits, new Windows scripts) and edits to
+#      workflow/deploy files never cause a rollback — they only open a notice issue
+#
+# Deploy workflows only deploy a commit once it has "branch-guard: success".
+# Approval is a commit status, not a tag, because GitHub does not let the Actions token
+# create tags on commits whose workflow files differ from the default branch (main).
+#
+# Admin-only switches (Settings → Secrets and variables → Actions):
+#   Variable GUARD_MAINTENANCE_MODE = true   → allow force pushes / history rewrites temporarily
+#   Variable GUARD_ALERT_ASSIGNEES  = login1,login2 → who gets assigned (and emailed) on alerts
+#   Secret   GUARD_ALERT_WEBHOOK    = Slack/Discord webhook URL (optional)
+
+on:
+  workflow_call:
+    inputs:
+      runner_labels:
+        description: JSON array of runner labels for a reusable workflow call
+        type: string
+        default: '["self-hosted","linux","x64"]'
+  push:
+    # dev calls this workflow from deploy-dev.yml so deployment can require it.
+    branches: [production]
+  pull_request:
+    branches: [dev, production]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch to check now
+        required: true
+        default: dev
+        type: choice
+        options: [dev, production]
+
+concurrency:
+  group: branch-guard-${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || inputs.branch || github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # ───────────── Pull requests: scan only (shows a red ❌ on bad PRs) ─────────────
+  pr-scan:
+    if: github.event_name == 'pull_request'
+    runs-on: ${{ fromJSON(inputs.runner_labels || '["self-hosted","linux","x64"]') }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Scan pull request (nothing from the PR is executed)
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          set -uo pipefail
+          SCANNER="$RUNNER_TEMP/ci-guard.mjs"
+          # Use the scanner from the target branch, so a PR cannot weaken it.
+          if git cat-file -e "origin/${BASE_REF}:scripts/ci-guard.mjs" 2>/dev/null; then
+            git show "origin/${BASE_REF}:scripts/ci-guard.mjs" > "$SCANNER"
+          else
+            cp scripts/ci-guard.mjs "$SCANNER"
+          fi
+          node "$SCANNER" scan --ref HEAD --base "origin/${BASE_REF}" | tee "$RUNNER_TEMP/scan.txt"
+          RC=${PIPESTATUS[0]}
+          { echo '### Branch Guard — pull request scan'; echo '```'; head -150 "$RUNNER_TEMP/scan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$RC"
+
+  # ───────────── Pushes to dev/production: scan, then approve or roll back ─────────────
+  guard:
+    if: github.event_name != 'pull_request' && github.event.deleted != true
+    runs-on: ${{ fromJSON(inputs.runner_labels || '["self-hosted","linux","x64"]') }}
+    timeout-minutes: 15
+    permissions:
+      contents: write   # roll the branch back
+      statuses: write   # record approval / block on the commit
+      issues: write     # alert and notice issues
+    env:
+      REPO: ${{ github.repository }}
+      BRANCH: ${{ inputs.branch || github.ref_name }}
+      BEFORE: ${{ github.event.before || '' }}
+      FORCED: ${{ github.event.forced && 'true' || 'false' }}
+      MAINTENANCE: ${{ vars.GUARD_MAINTENANCE_MODE == 'true' && 'true' || 'false' }}
+      PUSHED_BY: ${{ github.actor }}
+      GH_TOKEN: ${{ github.token }}
+      # Reported as notices, never a reason to roll back:
+      HYGIENE_RULES: gitignore,secret-file,windows-script
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && inputs.branch || github.sha }}
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Decide
+        id: decide
+        run: |
+          set -uo pipefail
+          SHA=$(git rev-parse HEAD)
+          ZERO=0000000000000000000000000000000000000000
+          state_of() { gh api "repos/${REPO}/commits/$1/statuses" --jq '[.[] | select(.context=="branch-guard")][0].state // ""' 2>/dev/null || true; }
+
+          # Last APPROVED commit before this push = where a rollback would go.
+          #   push:       start at the branch tip from before this push (also undoes a force push)
+          #   manual run: start at the parent of the current tip
+          if [ -n "$BEFORE" ] && [ "$BEFORE" != "$ZERO" ]; then START="$BEFORE"; SKIP_FIRST=0; else START="$SHA"; SKIP_FIRST=1; fi
+          BASE=""
+          CANDIDATES=$(gh api "repos/${REPO}/commits?sha=${START}&per_page=50" --jq '.[].sha' 2>/dev/null || true)
+          n=0
+          for c in $CANDIDATES; do
+            n=$((n+1))
+            if [ "$SKIP_FIRST" = 1 ] && [ "$n" = 1 ]; then continue; fi
+            if [ "$(state_of "$c")" = "success" ]; then BASE="$c"; break; fi
+          done
+          echo "Last approved commit before this push: ${BASE:-none yet (first run)}"
+
+          # Use the scanner from that approved commit, not from the commit being judged.
+          SCANNER="$RUNNER_TEMP/ci-guard.mjs"
+          if [ -n "$BASE" ] && gh api -H "Accept: application/vnd.github.raw" "repos/${REPO}/contents/scripts/ci-guard.mjs?ref=${BASE}" > "$SCANNER" 2>/dev/null && [ -s "$SCANNER" ]; then
+            SRC="approved commit ${BASE:0:10}"
+          else
+            cp scripts/ci-guard.mjs "$SCANNER"; SRC="this commit (no approved baseline yet)"
+          fi
+          echo "Scanner taken from: $SRC"
+
+          BASE_ARGS=()
+          if [ -n "$BASE" ]; then
+            git cat-file -e "${BASE}^{commit}" 2>/dev/null || git fetch -q origin "$BASE" 2>/dev/null || true
+            git cat-file -e "${BASE}^{commit}" 2>/dev/null && BASE_ARGS=(--base "$BASE")
+          fi
+          # GitHub runs steps with `bash -e`: a non-zero scanner exit (1 = malware found) would abort
+          # this step before any decision is made, so no rollback/alert/status. Capture it instead.
+          RC=0
+          node "$SCANNER" scan --ref "$SHA" "${BASE_ARGS[@]}" --skip "$HYGIENE_RULES" --json "$RUNNER_TEMP/scan.json" > "$RUNNER_TEMP/scan.txt" 2>&1 || RC=$?
+          cat "$RUNNER_TEMP/scan.txt"
+
+          REASONS=()
+          [ "$RC" -eq 1 ] && REASONS+=("Malware scan found critical problems (see scan output).")
+          [ "$RC" -ge 2 ] && REASONS+=("The scanner failed to run (exit $RC) — treated as unsafe.")
+
+          REWRITTEN=false
+          if [ -n "$BASE" ]; then
+            CMP=$(gh api "repos/${REPO}/compare/${BASE}...${SHA}" --jq '.status' 2>/dev/null || echo unknown)
+            case "$CMP" in ahead|identical) ;; *) REWRITTEN=true ;; esac
+          fi
+          if [ "$MAINTENANCE" = "true" ]; then
+            echo "Maintenance mode is ON — force pushes and history rewrites are allowed (the malware scan still applies)."
+          else
+            [ "$FORCED" = "true" ] && REASONS+=("Force push to ${BRANCH} by ${PUSHED_BY}.")
+            [ "$REWRITTEN" = "true" ] && REASONS+=("History was rewritten: the last approved commit ${BASE:0:10} is no longer part of this push.")
+          fi
+
+          # Notices: never block, only reported — and only for problems this push introduced
+          # (anything already present on the approved commit is not reported again).
+          if [ ${#BASE_ARGS[@]} -gt 0 ]; then
+            node "$SCANNER" scan --ref "$BASE" --skip "$HYGIENE_RULES" --json "$RUNNER_TEMP/base.json" >/dev/null 2>&1 || true
+          fi
+          node -e '
+            const load = (f) => { try { return require(f); } catch { return {}; } };
+            const r = load(process.argv[1]), before = load(process.argv[4]);
+            const hyg = new Set(process.argv[2].split(","));
+            const key = (f) => f.rule + "|" + f.file + "|" + f.detail;
+            const old = new Set((before.warnings || []).filter((f) => f.skipped).map(key));
+            const out = [];
+            for (const f of r.protectedChanges || []) out.push(`- Workflow/deploy file ${f.detail.includes("deleted") ? "deleted" : "changed"}: \`${f.file}\` — confirm this change was intended.`);
+            for (const f of r.warnings || []) if (f.skipped && hyg.has(f.rule) && !old.has(key(f))) out.push(`- ${f.detail}: \`${f.file}\``);
+            require("fs").writeFileSync(process.argv[3], out.join("\n"));
+          ' "$RUNNER_TEMP/scan.json" "$HYGIENE_RULES" "$RUNNER_TEMP/notices.md" "$RUNNER_TEMP/base.json"
+
+          {
+            echo "sha=$SHA"
+            echo "base=$BASE"
+            if [ ${#REASONS[@]} -eq 0 ]; then echo "verdict=pass"; else echo "verdict=fail"; fi
+            if [ -s "$RUNNER_TEMP/notices.md" ]; then echo "notice=true"; else echo "notice=false"; fi
+            echo "reasons<<EOF"; for r in "${REASONS[@]}"; do echo "- $r"; done; echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+          { echo "### Branch Guard — ${BRANCH} @ ${SHA:0:10}"
+            if [ ${#REASONS[@]} -eq 0 ]; then echo "✅ **Approved**"; else echo "❌ **Blocked**"; for r in "${REASONS[@]}"; do echo "- $r"; done; fi
+            if [ -s "$RUNNER_TEMP/notices.md" ]; then echo; echo "**Notices (no rollback):**"; cat "$RUNNER_TEMP/notices.md"; fi
+            echo; echo '```'; head -150 "$RUNNER_TEMP/scan.txt"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Approve — mark this commit as clean
+        if: steps.decide.outputs.verdict == 'pass'
+        env:
+          SHA: ${{ steps.decide.outputs.sha }}
+        run: |
+          set -uo pipefail
+          if gh api -X POST "repos/${REPO}/statuses/${SHA}" -f state=success -f context=branch-guard -f description="Approved by Branch Guard" >/dev/null; then
+            echo "Approved ${SHA} (commit status branch-guard: success)."
+          else
+            echo "::error::Could not record the approval for ${SHA}. Deploys of this commit will not run. Re-run this job."
+            exit 1
+          fi
+
+      - name: Roll back to the last approved commit
+        id: rollback
+        if: steps.decide.outputs.verdict == 'fail'
+        env:
+          SHA: ${{ steps.decide.outputs.sha }}
+          BASE: ${{ steps.decide.outputs.base }}
+        run: |
+          set -uo pipefail
+          # Mark the commit as blocked first, so waiting deploys stop immediately.
+          gh api -X POST "repos/${REPO}/statuses/${SHA}" -f state=failure -f context=branch-guard -f description="Blocked by Branch Guard" >/dev/null || echo "::warning::Could not mark ${SHA} as blocked."
+          : > "$RUNNER_TEMP/removed.txt"
+          if [ -z "$BASE" ]; then
+            STATUS="NOT rolled back — there is no approved commit for ${BRANCH} yet. Fix it manually."
+          else
+            CURRENT=$(gh api "repos/${REPO}/git/ref/heads/${BRANCH}" --jq '.object.sha' 2>/dev/null || true)
+            CONTAINS=$(gh api "repos/${REPO}/compare/${SHA}...${CURRENT}" --jq '.status' 2>/dev/null || echo unknown)
+            if [ -z "$CURRENT" ]; then
+              STATUS="NOT rolled back — could not read ${BRANCH}. Reset it to ${BASE:0:10} manually."
+            elif [ "$CURRENT" = "$BASE" ]; then
+              STATUS="already at the approved commit ${BASE:0:10} (rolled back earlier)."
+            elif [ "$CONTAINS" != "identical" ] && [ "$CONTAINS" != "ahead" ]; then
+              STATUS="not rolled back — ${BRANCH} has already moved to ${CURRENT:0:10}, which does not contain this commit."
+            else
+              # Record exactly what the rollback removes, so legitimate work can be restored.
+              gh api "repos/${REPO}/compare/${BASE}...${CURRENT}" --jq '.commits[] | "\(.sha[0:10]) — \(.commit.author.name): \(.commit.message | split("\n")[0])"' > "$RUNNER_TEMP/removed.txt" 2>/dev/null || true
+              NOW=$(gh api "repos/${REPO}/git/ref/heads/${BRANCH}" --jq '.object.sha' 2>/dev/null || true)
+              if [ "$NOW" != "$CURRENT" ]; then
+                STATUS="not rolled back — ${BRANCH} moved while checking; the next guard run will judge it."
+              elif gh api -X PATCH "repos/${REPO}/git/refs/heads/${BRANCH}" -f sha="$BASE" -F force=true >/dev/null; then
+                STATUS="ROLLED BACK: ${BRANCH} was reset from ${CURRENT:0:10} to the last approved commit ${BASE:0:10}."
+              else
+                STATUS="ROLLBACK FAILED (GitHub refused the update — e.g. the push changed workflow files). Reset ${BRANCH} to ${BASE:0:10} manually. Deploys are still blocked."
+              fi
+            fi
+          fi
+          echo "$STATUS"
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+          { echo "**Rollback:** $STATUS"; if [ -s "$RUNNER_TEMP/removed.txt" ]; then echo; echo "Commits removed from ${BRANCH}:"; sed 's/^/- /' "$RUNNER_TEMP/removed.txt"; fi; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Alert
+        if: steps.decide.outputs.verdict == 'fail'
+        env:
+          SHA: ${{ steps.decide.outputs.sha }}
+          BASE: ${{ steps.decide.outputs.base }}
+          REASONS: ${{ steps.decide.outputs.reasons }}
+          ROLLBACK: ${{ steps.rollback.outputs.status }}
+          ASSIGNEES: ${{ vars.GUARD_ALERT_ASSIGNEES }}
+          WEBHOOK: ${{ secrets.GUARD_ALERT_WEBHOOK }}
+          SERVER: ${{ github.server_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          TITLE="🚨 Branch Guard blocked ${BRANCH} @ ${SHA:0:10} (pushed by ${PUSHED_BY})"
+          {
+            echo "**Branch:** \`${BRANCH}\`"
+            echo "**Blocked commit:** [${SHA:0:10}](${SERVER}/${REPO}/commit/${SHA})"
+            echo "**Pushed with the account of:** @${PUSHED_BY} — their machine/token may be compromised."
+            echo "**Rollback:** ${ROLLBACK}"
+            echo
+            echo "**Why:**"
+            echo "${REASONS}"
+            echo
+            if [ -s "$RUNNER_TEMP/removed.txt" ]; then
+              echo "**Commits removed from \`${BRANCH}\` by this rollback ($(wc -l < "$RUNNER_TEMP/removed.txt" | tr -d ' ')):**"
+              while read -r line; do s=${line%% *}; echo "- [${s}](${SERVER}/${REPO}/commit/${s}) ${line#* }"; done < "$RUNNER_TEMP/removed.txt"
+              echo
+              echo "Any **legitimate** work in this list must be re-applied: ask its author to push it again from a clean computer, or re-merge the PR. The commit pages above stay viewable on GitHub."
+              echo
+            fi
+            if [ -s "$RUNNER_TEMP/notices.md" ]; then echo "**Also noted:**"; cat "$RUNNER_TEMP/notices.md"; echo; fi
+            echo "<details><summary>Scan output</summary>"
+            echo; echo '```'; head -150 "$RUNNER_TEMP/scan.txt"; echo '```'; echo "</details>"
+            echo
+            echo "**What to do**"
+            echo "1. Do **not** check out or open commit ${SHA:0:10} locally."
+            echo "2. Ask @${PUSHED_BY} to stop working, scan their computer, and change their GitHub password/tokens."
+            echo "3. Revoke that account's tokens and SSH keys (org Settings → People)."
+            echo
+            echo "Run details: ${RUN_URL}"
+          } > "$RUNNER_TEMP/issue.md"
+
+          gh label create security-alert --repo "$REPO" --color B60205 --description "Branch Guard alerts" --force >/dev/null 2>&1 || true
+          ARGS=(--repo "$REPO" --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md" --label security-alert)
+          [ -n "$ASSIGNEES" ] && ARGS+=(--assignee "$ASSIGNEES")
+          gh issue create "${ARGS[@]}" || gh issue create --repo "$REPO" --title "$TITLE" --body-file "$RUNNER_TEMP/issue.md" || echo "::warning::Could not open the alert issue."
+
+          if [ -n "$WEBHOOK" ]; then
+            MSG="🚨 Branch Guard blocked ${BRANCH} @ ${SHA:0:10} (pushed by ${PUSHED_BY}). ${ROLLBACK} Details: ${RUN_URL}"
+            jq -n --arg t "$MSG" '{text: $t, content: $t}' | curl -sS -X POST -H 'Content-Type: application/json' --data @- "$WEBHOOK" >/dev/null || echo "::warning::Webhook failed."
+          fi
+
+          echo "::error::Branch Guard blocked ${BRANCH} @ ${SHA:0:10}. ${ROLLBACK}"
+          exit 1
+
+      - name: Notice (no rollback)
+        if: steps.decide.outputs.verdict == 'pass' && steps.decide.outputs.notice == 'true'
+        env:
+          SHA: ${{ steps.decide.outputs.sha }}
+          ASSIGNEES: ${{ vars.GUARD_ALERT_ASSIGNEES }}
+          SERVER: ${{ github.server_url }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -uo pipefail
+          TITLE="ℹ️ Branch Guard notice: ${BRANCH} @ ${SHA:0:10} (pushed by ${PUSHED_BY})"
+          {
+            echo "This push was **approved and not rolled back**, but needs a human look:"
+            echo
+            cat "$RUNNER_TEMP/notices.md"
+            echo
+            echo
+            echo "Commit: ${SERVER}/${REPO}/commit/${SHA}"
+            echo "Run details: ${RUN_URL}"
+          } > "$RUNNER_TEMP/notice.md"
+          gh label create security-notice --repo "$REPO" --color FBCA04 --description "Branch Guard notices" --force >/dev/null 2>&1 || true
+          ARGS=(--repo "$REPO" --title "$TITLE" --body-file "$RUNNER_TEMP/notice.md" --label security-notice)
+          [ -n "$ASSIGNEES" ] && ARGS+=(--assignee "$ASSIGNEES")
+          gh issue create "${ARGS[@]}" || gh issue create --repo "$REPO" --title "$TITLE" --body-file "$RUNNER_TEMP/notice.md" || echo "::warning::Could not open the notice issue."

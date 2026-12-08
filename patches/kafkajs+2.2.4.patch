@@ -1,0 +1,17 @@
+diff --git a/node_modules/kafkajs/src/network/requestQueue/index.js b/node_modules/kafkajs/src/network/requestQueue/index.js
+index eee14d6..a29d96d 100644
+--- a/node_modules/kafkajs/src/network/requestQueue/index.js
++++ b/node_modules/kafkajs/src/network/requestQueue/index.js
+@@ -313,6 +313,12 @@ module.exports = class RequestQueue extends EventEmitter {
+     if (!this.throttleCheckTimeoutId) {
+       if (this.pending.length > 0) {
+         scheduleAt = scheduleAt > 0 ? scheduleAt : CHECK_PENDING_REQUESTS_INTERVAL
++      } else {
++        // No pending requests and not throttled: avoid scheduling with a negative
++        // value (throttledUntil defaults to -1) which causes a tight loop in Node 24+
++        // where setTimeout clamps negative delays to 1ms and emits TimeoutNegativeWarning.
++        // See https://github.com/tulios/kafkajs/issues/1751
++        if (scheduleAt <= 0) return
+       }
+       this.throttleCheckTimeoutId = setTimeout(() => {
+         this.throttleCheckTimeoutId = null

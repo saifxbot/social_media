@@ -1,0 +1,94 @@
+name: Deploy Amanah Dev
+
+on:
+  push:
+    branches: [dev]
+
+permissions:
+  contents: read
+
+jobs:
+  malware-scan:
+    uses: ./.github/workflows/security-scan.yml
+    with:
+      runner_labels: '["self-hosted","amanah-server"]'
+
+  branch-guard:
+    uses: ./.github/workflows/branch-guard.yml
+    with:
+      runner_labels: '["self-hosted","amanah-server"]'
+    permissions:
+      contents: write
+      statuses: write
+      issues: write
+    secrets: inherit
+
+  # Both checks must succeed for this exact push before Docker deploys.
+  deploy:
+    name: Deploy Docker on amanah-server
+    needs: [malware-scan, branch-guard]
+    runs-on: [self-hosted, amanah-server]
+    timeout-minutes: 90
+    concurrency:
+      group: deploy-amanah-dev-docker
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      statuses: read
+    steps:
+      - name: Verify approval and reject superseded commits
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          CURRENT=$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/dev" --jq '.object.sha')
+          test "$CURRENT" = "$GITHUB_SHA" || { echo '::error::dev moved; refusing stale deployment.'; exit 1; }
+          STATE=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/statuses" --jq '[.[] | select(.context=="branch-guard")][0].state // ""')
+          test "$STATE" = success || { echo '::error::Branch Guard has not approved this commit.'; exit 1; }
+
+      - name: Checkout approved commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Build and deploy Amanah
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker compose version
+          df -h .
+          docker system df
+          install -m 600 /home/ubuntu/amanah-env/.env.dev "$GITHUB_WORKSPACE/.env.dev"
+          trap 'rm -f "$GITHUB_WORKSPACE/.env.dev"' EXIT
+          COMPOSE=(docker compose --env-file "$GITHUB_WORKSPACE/.env.dev" -f infra/docker-compose.dev.yml)
+          export AMANAH_WEB_SOURCE_SHA="$GITHUB_SHA"
+          export AMANAH_MODERATION_SOURCE_SHA="$(git rev-parse HEAD:services/moderation)"
+          # Public values baked into the bundle: a change in .env.dev alone must rebuild the image.
+          export AMANAH_WEB_PUBLIC_ENV="$({ grep -E '^(NEXT_PUBLIC_[A-Z0-9_]+|BUNNY_CDN_BASE|BUNNY_LIBRARY_CDN_BASE)=' "$GITHUB_WORKSPACE/.env.dev" || true; } | LC_ALL=C sort | sha256sum | cut -c1-16)"
+          image_source_sha() {
+            docker image inspect "$1" --format '{{index .Config.Labels "org.amanah.source-sha"}}' 2>/dev/null || true
+          }
+          image_public_env() {
+            docker image inspect "$1" --format '{{index .Config.Labels "org.amanah.public-env"}}' 2>/dev/null || true
+          }
+          if [ "$(image_source_sha amanah-dev-app:local)" != "$AMANAH_WEB_SOURCE_SHA" ] || [ "$(image_public_env amanah-dev-app:local)" != "$AMANAH_WEB_PUBLIC_ENV" ]; then
+            time "${COMPOSE[@]}" --progress plain build web
+          else
+            echo 'Reusing web image for this commit.'
+          fi
+          if [ "$(image_source_sha amanah-dev-moderation:latest)" != "$AMANAH_MODERATION_SOURCE_SHA" ]; then
+            time "${COMPOSE[@]}" --progress plain build moderation
+          else
+            echo 'Reusing moderation image; its source has not changed.'
+          fi
+          # The browser bundle must carry the media domain; a bundle built without it would not know it.
+          MEDIA_PUBLIC_URL=$(sed -n 's/^NEXT_PUBLIC_MEDIA_BASE_URL=//p' "$GITHUB_WORKSPACE/.env.dev" | tail -1 | tr -d "\"'\r")
+          test -n "$MEDIA_PUBLIC_URL" || { echo '::error::NEXT_PUBLIC_MEDIA_BASE_URL is empty in .env.dev'; exit 1; }
+          docker run --rm --entrypoint grep amanah-dev-app:local -rqF "$MEDIA_PUBLIC_URL" /app/.next/static \
+            || { echo '::error::NEXT_PUBLIC_MEDIA_BASE_URL is missing from the browser bundle'; exit 1; }
+          docker image inspect amanah-dev-app:local amanah-dev-moderation:latest \
+            --format '{{.RepoTags}} size={{.Size}} bytes'
+          time "${COMPOSE[@]}" up -d --no-build --remove-orphans
+          "${COMPOSE[@]}" ps

@@ -1,0 +1,68 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { MessagingProvider, useMessaging, Conversation } from '@/contexts/MessagingContext';
+import { ConversationList } from '@/components/ConversationList';
+import { ChatWindow } from '@/components/ChatWindow';
+import { useSession } from 'next-auth/react';
+import { redirect, useSearchParams } from 'next/navigation';
+
+function MessagingContent() {
+  const { conversations, currentConversationId, selectConversation } = useMessaging();
+  const [selectedConversation, setSelectedConversation] = useState<Conversation | undefined>();
+  const searchParams = useSearchParams();
+  const conversationId = searchParams.get('conversationId');
+
+  useEffect(() => {
+    const selected = conversations.find((c) => c.id === currentConversationId);
+    setSelectedConversation(selected);
+  }, [currentConversationId, conversations]);
+
+  useEffect(() => {
+    if (!currentConversationId && conversations.length > 0) {
+      const targetConversationId = conversationId ?? conversations[0]?.id;
+      if (targetConversationId) {
+        selectConversation(targetConversationId);
+      }
+    }
+  }, [conversationId, conversations, currentConversationId, selectConversation]);
+
+  return (
+    <div className="flex h-screen gap-0">
+      {/* Conversations sidebar */}
+      <div className="w-80 border-r bg-white">
+        <div className="border-b px-4 py-4">
+          <h2 className="text-xl font-bold text-gray-900">Messages</h2>
+        </div>
+        <ConversationList onSelectConversation={setSelectedConversation} />
+      </div>
+
+      {/* Chat window */}
+      <div className="flex-1">
+        <ChatWindow conversation={selectedConversation} />
+      </div>
+    </div>
+  );
+}
+
+export default function MessagingPage() {
+  const { data: session, status } = useSession();
+
+  if (status === 'loading') {
+    return (
+      <div className="flex h-screen items-center justify-center">
+        <div className="text-gray-500">Loading...</div>
+      </div>
+    );
+  }
+
+  if (!session) {
+    redirect('/login');
+  }
+
+  return (
+    <MessagingProvider>
+      <MessagingContent />
+    </MessagingProvider>
+  );
+}

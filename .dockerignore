@@ -1,0 +1,34 @@
+# Dependencies and builds
+node_modules
+.next
+.git
+.github
+out
+dist
+coverage
+
+# Moderation service heavy weights & virtualenvs
+services/moderation/models
+services/moderation/sacred_texts.db
+*.gguf
+.venv*
+.venv-moderation
+
+# Local cache & logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.eslintcache
+.cache
+
+# Environment secrets
+.env*
+!.env.example
+!.env.local.example
+
+# Media & temporary directories
+public/uploads
+infra/ome/records
+.claude
+scratch

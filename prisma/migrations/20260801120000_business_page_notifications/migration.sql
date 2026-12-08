@@ -1,0 +1,8 @@
+-- AlterEnum
+ALTER TYPE "ActivityType" ADD VALUE 'BUSINESS_PAGE_APPROVED';
+ALTER TYPE "ActivityType" ADD VALUE 'BUSINESS_PAGE_REJECTED';
+ALTER TYPE "ActivityType" ADD VALUE 'BUSINESS_PAGE_BLOCKED';
+
+-- AlterTable
+ALTER TABLE "Activity" ADD COLUMN "businessPageId" TEXT,
+ADD COLUMN "notificationMessage" TEXT;

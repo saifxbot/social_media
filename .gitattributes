@@ -1,0 +1,12 @@
+# Lock files should always prefer incoming version to avoid merge conflicts
+package-lock.json merge=union
+npm-shrinkwrap.json merge=union
+* text=auto eol=lf
+# Explicitly force these to LF
+*.js   text eol=lf
+*.ts   text eol=lf
+*.tsx  text eol=lf
+*.jsx  text eol=lf
+*.json text eol=lf
+*.css  text eol=lf
+*.md   text eol=lf

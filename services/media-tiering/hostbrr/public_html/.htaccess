@@ -1,0 +1,9 @@
+Options -Indexes
+RewriteEngine On
+
+# Signed video URLs go through the gate script.
+RewriteRule ^v/(.+)$ serve.php?p=$1 [QSA,L]
+
+# Bunny failover pull zones request the app's own path (/media/<file>); serve.php
+# only lets those through with the X-Origin-Verify header.
+RewriteRule ^(media/.+)$ serve.php?p=$1 [QSA,L]

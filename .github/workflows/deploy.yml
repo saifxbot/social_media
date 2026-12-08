@@ -1,0 +1,94 @@
+name: Deploy Amanah PM2
+
+on:
+  push:
+    branches:
+      - dev
+      - production
+  pull_request:
+    branches:
+      - dev
+      - production
+  workflow_dispatch:
+
+jobs:
+  # CI Stage: Build and Test
+  build-and-test:
+    runs-on: [self-hosted, old-dev]
+    env:
+      # Prisma only needs a well-formed connection string to generate the client;
+      # it never connects here, so this is a placeholder rather than a real credential.
+      DATABASE_URL: 'postgresql://ci:ci@localhost:5432/ci'
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Security Scan (Block Obfuscated Malware)
+        run: |
+          node --test scripts/security-scanners.test.mjs
+          node scripts/scan-malware.mjs --all
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+  wait-for-guard:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: [self-hosted, old-dev]
+    timeout-minutes: 20
+    permissions:
+      statuses: read
+    steps:
+      - name: Wait for Branch Guard approval
+        uses: actions/github-script@v7
+        with:
+          script: |
+            for (let i = 1; i <= 72; i++) {
+              const { data } = await github.rest.repos.listCommitStatusesForRef({
+                ...context.repo,
+                ref: context.sha,
+                per_page: 100,
+              });
+              const state = data.find(status => status.context === 'branch-guard')?.state;
+              if (state === 'success') return;
+              if (state === 'failure' || state === 'error') {
+                core.setFailed(`Branch Guard blocked ${context.sha}.`);
+                return;
+              }
+              core.info(`Waiting for Branch Guard (${i}/72)…`);
+              await new Promise(resolve => setTimeout(resolve, 15000));
+            }
+            core.setFailed(`Branch Guard gave no decision for ${context.sha} within 18 minutes.`);
+
+  deploy:
+    name: Deploy PM2 on old-dev
+    needs: [build-and-test, wait-for-guard]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+    runs-on: [self-hosted, old-dev]
+    timeout-minutes: 90
+    concurrency:
+      group: deploy-amanah-dev-pm2
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Verify current dev commit and deploy with PM2
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd /var/www/amanah-dev/amanah
+          CURRENT=$(git ls-remote origin refs/heads/dev | awk '{print $1}')
+          test "$CURRENT" = "$GITHUB_SHA" || { echo '::error::dev moved; refusing stale deployment.'; exit 1; }
+          git fetch origin dev
+          git checkout -f dev
+          git reset --hard "$GITHUB_SHA"
+          export DEPLOY_SHA="$GITHUB_SHA"
+          bash ./scripts/update.sh

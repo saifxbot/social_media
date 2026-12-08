@@ -1,0 +1,22 @@
+services:
+  ovenmediaengine:
+    image: airensoft/ovenmediaengine:latest
+    container_name: amanah-ome
+    restart: unless-stopped
+    ports:
+      - '3333:8081' # REST API
+      - '3334:3333' # WebRTC signaling (ws/wss)
+      - '3335:3334' # LL-HLS output
+      - '3478:3478' # ICE/TURN TCP
+      - '10000-10005:10000-10005/udp' # WebRTC ICE UDP
+    volumes:
+      - ./ome/Server.xml:/opt/ovenmediaengine/bin/origin_conf/Server.xml:ro
+      - ./ome/records:/opt/ovenmediaengine/bin/records
+    healthcheck:
+      test: 'curl -sf -H "Authorization: Basic YW1hbmFoX29tZV9hcGlfdG9rZW5fY2hhbmdlX21l" http://localhost:8081/v1/vhosts/default/apps || exit 1'
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    environment:
+      - OME_HOST_IP=127.0.0.1

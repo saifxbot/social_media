@@ -1,0 +1,5 @@
+{
+  "id": "NFR-002",
+  "status": "pending_operator_run",
+  "note": "Run npm run loadtest:admin (or k6) then replace this file with the generated report. Update SEC-008-NFR-002-evidence-sheet.md."
+}

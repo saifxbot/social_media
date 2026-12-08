@@ -1,0 +1,173 @@
+/* ────────────────────────────────────────────────────────────────────────────
+ * Amanah design tokens — generated from Figma, not hand-authored.
+ *
+ * Source file : 09Yc5lfi0zl9RLerIukJXM
+ * Light board : 66:1132  "| Light Mode |"
+ * Dark  board : 239:6114 "| Dark Mode |"
+ *
+ * Every value below carries its provenance:
+ *   [var]  = a published Figma variable, read via get_variable_defs
+ *   [lit]  = a literal hex present in the frame's design context
+ *   [calc] = an alpha/gradient stack from the design, flattened to a solid
+ *            colour (the design composites translucent layers; we store the
+ *            resolved value so tokens stay usable as plain colours)
+ *   [drv]  = derived by us because Figma does not define the state
+ *
+ * NOTE ON DARK MODE: the Figma variables are NOT mode-aware — both boards
+ * return byte-identical variable values. The dark board gets its appearance
+ * from translucent overlays over a gradient, so the dark semantic values here
+ * are flattened from those stacks rather than read from variables. The
+ * flattening is self-checking: the computed dark card surface resolves to
+ * #5E6265, which appears verbatim as a border colour in the dark frames.
+ * ──────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* ── Brand ─────────────────────────────────────────────────────────────── */
+  --amanah-primary: #5fa0fa; /* [var] Primary */
+  --amanah-primary-hover: #4b91ed; /* [drv] no hover state in Figma */
+  --amanah-primary-active: #3f82dc; /* [drv] no active state in Figma */
+  --amanah-primary-soft: rgb(95 160 250 / 10%); /* [lit] rgba(95,160,250,0.1) */
+  --amanah-primary-on-light: #2f6fd1;
+  --amanah-secondary: #c3a670; /* [var] Secondary */
+  --amanah-secondary-hover: #b5965e; /* [drv] */
+  --amanah-secondary-active: #a58650; /* [drv] */
+
+  /* ── Accents ───────────────────────────────────────────────────────────── */
+  --amanah-accent-red: #ff383c; /* [var] Accents/Red */
+  --amanah-accent-orange: #ff8d28; /* [var] Accents/Orange */
+  --amanah-accent-yellow: #ffcc00; /* [var] Accents/Yellow */
+  --amanah-accent-green: #34c759; /* [var] Accents/Green */
+  --amanah-accent-mint: #00c8b3; /* [var] Accents/Mint */
+  --amanah-accent-indigo: #6155f5; /* [var] Accents/Indigo */
+  --amanah-accent-pink: #ff2d55; /* [var] Accents/Pink */
+  --amanah-accent-brown: #ac7f5e; /* [var] Accents/Brown */
+
+  /* Soft (tinted) accent fills. Declared explicitly rather than via Tailwind's
+     `/opacity` modifier, which cannot apply alpha to an arbitrary var() colour. */
+  --amanah-accent-green-soft: rgb(52 199 89 / 15%); /* [drv] Accents/Green @15% */
+  --amanah-accent-red-soft: rgb(255 56 60 / 15%); /* [drv] Accents/Red @15% */
+  --amanah-primary-hover-soft: rgb(95 160 250 / 15%); /* [drv] Primary @15% */
+
+  /* ── Gray ramp (mode independent) ──────────────────────────────────────── */
+  --amanah-gray: #8e8e93; /* [var] Grays/Gray */
+  --amanah-gray-2: #aeaeb2; /* [var] Grays/Gray 2 */
+  --amanah-gray-3: #c7c7cc; /* [var] Grays/Gray 3 */
+  --amanah-gray-4: #d1d1d6; /* [var] Grays/Gray 4 */
+  --amanah-gray-5: #e5e5ea; /* [var] Grays/Gray 5 */
+  --amanah-gray-6: #f2f2f7; /* [var] Grays/Gray 6 */
+  --amanah-gray-flat: #f0f0f0; /* [var] Gray */
+
+  /* ── Semantic — light ──────────────────────────────────────────────────── */
+  --amanah-bg: #ffffff; /* [var] Grays/White — page bg of light frames */
+  --amanah-surface: #ffffff; /* [var] Grays/White */
+  --amanah-surface-muted: #f2f2f7; /* [var] Grays/Gray 6 */
+  --amanah-surface-raised: #f0f0f0; /* [var] Gray — avatar/chip fills */
+  --amanah-surface-tint: #f9f6f1; /* [calc] rgba(255,255,255,.9) over #C3A670 */
+  --amanah-border: #e5e5ea; /* [var] Grays/Gray 5 */
+  --amanah-border-tint: #f3ede2; /* [lit] card border, light Discover */
+  --amanah-text: #000000; /* [var] Grays/Black — 39 uses in light Discover */
+  --amanah-text-muted: #8e8e93; /* [var] Grays/Gray */
+  --amanah-text-faded: #afb8cf; /* [var] Text_Icons/FadedGrey */
+  --amanah-on-primary: #ffffff; /* [var] Grays/White */
+  --amanah-on-accent: #ffffff; /* [var] Grays/White */
+  --amanah-overlay: rgb(0 0 0 / 20%); /* [lit] rgba(0,0,0,0.2) */
+
+  /* Interaction washes. Figma has no hover/press states, so these keep the
+     weights the components already used rather than inheriting --amanah-overlay,
+     which at 20% is far too heavy for a hover. */
+  --amanah-hover: rgb(0 0 0 / 5%); /* [drv] */
+  --amanah-pressed: rgb(0 0 0 / 10%); /* [drv] */
+  --amanah-skeleton: rgb(0 0 0 / 10%); /* [drv] */
+
+  /* Scrims sit on top of imagery, so they stay identical in both modes and are
+     intentionally not re-declared under .dark below. */
+  --amanah-scrim: rgb(0 0 0 / 20%); /* [lit] rgba(0,0,0,0.2) — 14 uses */
+  --amanah-scrim-strong: rgb(0 0 0 / 55%); /* [drv] overflow/duration chips */
+  --amanah-on-media: #ffffff; /* [var] Grays/White */
+  --amanah-media-placeholder: #e5e5ea; /* [var] Grays/Gray 5 — empty thumbnail */
+
+  /* ── Form fields ───────────────────────────────────────────────────────── */
+  --amanah-field-bg: #ffffff; /* [var] Grays/White */
+  --amanah-field-border: #f0f0f0; /* [lit] Input-BG border, Log in frames */
+  --amanah-field-disabled-bg: #f0f0f0; /* [var] Gray */
+  --amanah-field-placeholder: #8e8e93; /* [var] Grays/Gray — placeholder + label */
+  --amanah-focus-ring: rgb(95 160 250 / 20%); /* [drv] Primary @20% */
+
+  /* [drv] Off switches need a visible track against light surfaces and white knobs. */
+  --amanah-switch-off-bg: #8e8e93;
+  --amanah-switch-off-border: #8e8e93;
+
+  /* ── Feedback ──────────────────────────────────────────────────────────── */
+  --amanah-danger: #ff383c; /* [var] Accents/Red */
+  --amanah-success: #34c759; /* [var] Accents/Green */
+
+  /* ── Radii ─────────────────────────────────────────────────────────────── */
+  /* Product-wide corner system. Keep the pill token only for elements whose
+     semantics require a circle/pill (avatars, switches, dots and icon buttons). */
+  --amanah-radius-xs: 8px;
+  --amanah-radius-segment: 12px;
+  --amanah-radius-sm: 12px;
+  --amanah-radius-md: 15px;
+  --amanah-radius-lg: 20px;
+  --amanah-radius-card: 15px;
+  --amanah-radius-media: 12px;
+  --amanah-radius-pill: 9999px;
+
+  /* ── Elevation ─────────────────────────────────────────────────────────── */
+  /* [var] Shadow/lg */
+  --amanah-shadow-lg: 0 4px 6px -2px #10182808, 0 12px 16px -4px #10182814;
+  /* [var] elevation/1 */
+  --amanah-shadow-1: 0 2px 1px -1px #00000033, 0 1px 1px 0 #00000024, 0 1px 3px 0 #0000001f;
+  --amanah-shadow-knob: 1px 1px 2px -1px rgb(51 51 51 / 30%); /* [lit] switcher knob */
+  --amanah-shadow-menu: 0 0 20px 0 rgb(0 0 0 / 10%); /* [lit] Menu wrapper */
+  --amanah-shadow-nav-active: 0 5px 20px 0 rgb(0 0 0 / 10%); /* [lit] Nav item 1 */
+
+  /* ── Segmented control ──────────────────────────────────────────────────
+   * Deliberately NOT re-declared under .dark: the dark Log in frame renders
+   * this control with byte-identical values (#E5E5E5 track, white thumb,
+   * #666 label). Matching the design means keeping it mode-independent.
+   * ─────────────────────────────────────────────────────────────────────── */
+  --amanah-segment-track: #e5e5e5; /* [var] Black-100 (#E5E5E5) */
+  --amanah-segment-track-border: rgb(204 204 204 / 25%); /* [lit] */
+  --amanah-segment-thumb: #ffffff; /* [var] White (#FFFFFF) */
+  --amanah-segment-label: #666666; /* [var] Black-600 (#666666) */
+  --amanah-segment-label-active: #000000; /* [var] Black (#000000) */
+}
+
+/* ── Semantic — dark ──────────────────────────────────────────────────────
+ * Only the mode-dependent tokens are re-declared; brand, accents, the gray
+ * ramp, radii and elevation are shared with :root above.
+ * ─────────────────────────────────────────────────────────────────────────── */
+.dark {
+  --amanah-bg: #132032; /* [calc] rgba(0,0,0,.8) over #5FA0FA (page bg stack) */
+  --amanah-surface: #424d5b; /* [lit] dark Discover surface/border */
+  --amanah-surface-muted: #5e6265; /* [lit]+[calc] card stack resolves here too */
+  --amanah-surface-raised: #5e6265; /* [lit] */
+  --amanah-surface-tint: #4e617b; /* [calc] blue end of the card gradient */
+  --amanah-border: #5e6265; /* [lit] */
+  --amanah-border-tint: #424d5b; /* [lit] */
+  --amanah-text: #ffffff; /* [var] Grays/White — 40 uses in dark Discover */
+  /* DEVIATION: Figma keeps muted text at #8E8E93 in both modes. On our dark
+     surfaces (#132032 / #424D5B) that gray fails contrast for 11–12px counts
+     and timestamps. Gray 3 stays secondary to white while remaining readable. */
+  --amanah-text-muted: #c7c7cc; /* [drv] Grays/Gray 3 — dark-mode contrast */
+  --amanah-overlay: rgb(255 255 255 / 20%); /* [lit] rgba(255,255,255,0.2) */
+  --amanah-hover: rgb(255 255 255 / 10%); /* [drv] */
+  --amanah-pressed: rgb(255 255 255 / 15%); /* [drv] */
+  --amanah-skeleton: rgb(255 255 255 / 10%); /* [drv] */
+  --amanah-media-placeholder: #424d5b; /* [lit] */
+
+  /* [lit] rgba(240,240,240,0.2) — the dark Log in frame's Input-BG fill. */
+  --amanah-field-bg: rgb(240 240 240 / 20%);
+  /* DEVIATION: Figma keeps the field border at #F0F0F0 in dark, which reads as
+     near-white. That works there only because the field sits on a photograph;
+     against our flattened #132032 surface it would blow out, so we fall back to
+     the dark border token. Revisit if the design moves to real dark surfaces. */
+  --amanah-field-border: #5e6265;
+  --amanah-field-disabled-bg: #424d5b; /* [lit] */
+  --amanah-switch-off-bg: var(--amanah-field-bg);
+  --amanah-switch-off-border: var(--amanah-field-border);
+
+  --amanah-shadow-lg: 0 4px 6px -2px #00000040, 0 12px 16px -4px #00000059;
+  --amanah-shadow-1: 0 2px 1px -1px #00000059, 0 1px 3px 0 #00000040;
+}

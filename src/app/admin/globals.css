@@ -1,0 +1,119 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  .admin-theme {
+    --background: 250 252 255;
+    --foreground: 15 23 42;
+    --card: 248 250 255;
+    --card-foreground: 15 40 100;
+    --popover: 248 250 254;
+    --popover-foreground: 15 35 80;
+    --primary: 95 160 250;
+    --primary-foreground: 240 248 255;
+    --primary-accent: 59 130 246;
+    --secondary: 195 166 112;
+    --secondary-foreground: 71 85 105;
+    --secondary-accent: 226 232 240;
+    --muted: 203 213 225;
+    --muted-foreground: 71 85 105;
+    --accent: 29 78 216;
+    --accent-foreground: 240 248 255;
+    --success: 240 253 244;
+    --success-foreground: 22 163 74;
+    --warning: 254 252 232;
+    --warning-foreground: 202 138 4;
+    --destructive: 254 242 242;
+    --destructive-foreground: 220 38 38;
+    --border: 219 234 254;
+    --input: 241 245 249;
+    --ring: 1rem;
+    --grey: 240 240 240;
+    --light-gray: 143 141 147;
+  }
+  .admin-theme.dark {
+    --background: 15 23 42;
+    --foreground: 241 245 249;
+    --card: 30 41 59;
+    --card-foreground: 186 230 253;
+    --popover: 30 41 59;
+    --popover-foreground: 248 250 252;
+    --primary: 95 160 250;
+    --primary-foreground: 15 23 42;
+    --primary-accent: 59 130 246;
+    --secondary: 195 166 112;
+    --secondary-foreground: 203 213 225;
+    --secondary-accent: 71 85 105;
+    --muted: 71 85 105;
+    --muted-foreground: 203 213 225;
+    --accent: 30 64 175;
+    --accent-foreground: 219 234 254;
+    --success: 22 101 52;
+    --success-foreground: 187 247 208;
+    --warning: 161 98 7;
+    --warning-foreground: 254 243 199;
+    --destructive: 185 28 28;
+    --destructive-foreground: 254 226 226;
+    --border: 51 65 85;
+    --input: 51 65 85;
+    --grey: 240 240 240;
+    --light-gray: 143 141 147;
+  }
+
+  /* width */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+
+  /* Track */
+  ::-webkit-scrollbar-track {
+    background: rgb(var(--background));
+  }
+
+  /* Handle */
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--muted));
+  }
+
+  /* Handle on hover */
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--muted-foreground));
+  }
+}
+
+select,
+input[type='date'],
+input[type='datetime-local'],
+input[type='time'],
+input[type='week'],
+input[type='month'] {
+  color-scheme: light;
+}
+
+.dark select,
+.admin-theme.dark select,
+.dark input[type='date'],
+.admin-theme.dark input[type='date'],
+.dark input[type='datetime-local'],
+.admin-theme.dark input[type='datetime-local'],
+.dark input[type='time'],
+.admin-theme.dark input[type='time'],
+.dark input[type='week'],
+.admin-theme.dark input[type='week'],
+.dark input[type='month'],
+.admin-theme.dark input[type='month'] {
+  color-scheme: dark;
+}
+
+option,
+optgroup {
+  background-color: rgb(var(--popover));
+  color: rgb(var(--popover-foreground));
+}
+
+@layer components {
+  .link {
+    @apply rounded-sm decoration-blue-500 decoration-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-violet-500;
+  }
+}

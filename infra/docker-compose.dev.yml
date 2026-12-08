@@ -1,0 +1,343 @@
+name: amanah-dev
+
+x-app: &app
+  image: amanah-dev-app:local
+  env_file:
+    - ../.env.dev
+  environment:
+    NODE_ENV: production
+    AUTH_TRUST_HOST: "true"
+    DATABASE_URL: postgresql://${POSTGRES_USER:-amanah_dev}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.dev}@postgres:5432/amanah_dev2
+    REDIS_CACHE_URL: redis://redis:6379/0
+    REDIS_QUEUE_URL: redis://redis:6379/1
+    QDRANT_URL: http://qdrant:6333
+    KAFKA_BROKERS: kafka:9092
+    CLICKHOUSE_HOST: http://clickhouse:8123
+    CLICKHOUSE_URL: http://clickhouse:8123
+    CLICKHOUSE_USER: ${CLICKHOUSE_USER:-amanah_dev}
+    CLICKHOUSE_USERNAME: ${CLICKHOUSE_USER:-amanah_dev}
+    CLICKHOUSE_DB: ${CLICKHOUSE_DB:-amanah_dev}
+    CLICKHOUSE_DATABASE: ${CLICKHOUSE_DB:-amanah_dev}
+    CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env.dev}
+
+    MODERATION_SERVICE_URL: http://moderation:8000
+    APP_URL: ${APP_URL:-http://web:3000}
+  restart: unless-stopped
+  init: true
+  networks:
+    - amanah
+
+services:
+  web:
+    <<: *app
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        AMANAH_WEB_SOURCE_SHA: ${AMANAH_WEB_SOURCE_SHA:-unknown}
+        AMANAH_WEB_PUBLIC_ENV: ${AMANAH_WEB_PUBLIC_ENV:-unknown}
+        # Browser-visible settings Next.js bakes into the build (see Dockerfile). Never secrets.
+        NEXT_PUBLIC_MEDIA_BASE_URL: ${NEXT_PUBLIC_MEDIA_BASE_URL:?set NEXT_PUBLIC_MEDIA_BASE_URL in .env.dev}
+        NEXT_PUBLIC_BUNNY_CDN_BASE: ${NEXT_PUBLIC_BUNNY_CDN_BASE:?set NEXT_PUBLIC_BUNNY_CDN_BASE in .env.dev}
+        BUNNY_CDN_BASE: ${BUNNY_CDN_BASE:?set BUNNY_CDN_BASE in .env.dev}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
+        NEXT_PUBLIC_AUTH_GOOGLE_ID: ${NEXT_PUBLIC_AUTH_GOOGLE_ID:-}
+        NEXT_PUBLIC_BUNNY_LIBRARY_CDN_BASE: ${NEXT_PUBLIC_BUNNY_LIBRARY_CDN_BASE:-}
+        NEXT_PUBLIC_DETECTION_CONFIDENCE: ${NEXT_PUBLIC_DETECTION_CONFIDENCE:-}
+        NEXT_PUBLIC_GOOGLE_API_KEY: ${NEXT_PUBLIC_GOOGLE_API_KEY:-}
+        NEXT_PUBLIC_MAX_PERSONS_PER_IMAGE: ${NEXT_PUBLIC_MAX_PERSONS_PER_IMAGE:-}
+        NEXT_PUBLIC_MEDIA_FALLBACK_BASE_URL: ${NEXT_PUBLIC_MEDIA_FALLBACK_BASE_URL:-}
+        NEXT_PUBLIC_MEDIA_LIBRARY_TIERING: ${NEXT_PUBLIC_MEDIA_LIBRARY_TIERING:-}
+        NEXT_PUBLIC_OME_LLHLS_BASE_URL: ${NEXT_PUBLIC_OME_LLHLS_BASE_URL:-}
+        NEXT_PUBLIC_OME_TURN_CREDENTIAL: ${NEXT_PUBLIC_OME_TURN_CREDENTIAL:-}
+        NEXT_PUBLIC_OME_TURN_URL: ${NEXT_PUBLIC_OME_TURN_URL:-}
+        NEXT_PUBLIC_OME_TURN_USERNAME: ${NEXT_PUBLIC_OME_TURN_USERNAME:-}
+        NEXT_PUBLIC_OME_WEBRTC_SIGNALING_URL: ${NEXT_PUBLIC_OME_WEBRTC_SIGNALING_URL:-}
+        NEXT_PUBLIC_OME_WHIP_TRANSPORT: ${NEXT_PUBLIC_OME_WHIP_TRANSPORT:-}
+        NEXT_PUBLIC_VIDEO_FILES_BASE_URL: ${NEXT_PUBLIC_VIDEO_FILES_BASE_URL:-}
+        NEXT_PUBLIC_YOLO_MODEL_PATH: ${NEXT_PUBLIC_YOLO_MODEL_PATH:-}
+        BUNNY_LIBRARY_CDN_BASE: ${BUNNY_LIBRARY_CDN_BASE:-}
+    command: ["npm", "start"]
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      moderation:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r=>{if(r.status>=500)process.exit(1)}).catch(()=>process.exit(1))",
+        ]
+      interval: 20s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+
+  worker-posts:
+    <<: *app
+    command: ["npm", "run", "worker:posts"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  worker-videos:
+    <<: *app
+    command: ["npm", "run", "worker:videos"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+
+  analytics-scheduler:
+    <<: *app
+    command:
+      [
+        "/usr/bin/env",
+        "TZ=UTC",
+        "/usr/local/bin/supercronic",
+        "/app/infra/analytics.crontab",
+      ]
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+
+  migrate:
+    <<: *app
+    command: ["npm", "run", "prisma:deploy"]
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    shm_size: 512mb
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-amanah_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-amanah_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env.dev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - amanah
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - amanah
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    volumes:
+      - qdrant_data:/qdrant/storage
+    expose:
+      - "6333"
+      - "6334"
+    networks:
+      - amanah
+
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    init: true
+    restart: unless-stopped
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - amanah
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    init: true
+    restart: unless-stopped
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "kafka-broker-api-versions --bootstrap-server 127.0.0.1:9092 >/dev/null 2>&1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+    networks:
+      - amanah
+
+  kafka-init:
+    image: confluentinc/cp-kafka:7.5.0
+    depends_on:
+      kafka:
+        condition: service_healthy
+    volumes:
+      - ./kafka/topics.sh:/topics.sh:ro
+    entrypoint: ["/bin/bash", "/topics.sh"]
+    restart: "no"
+    networks:
+      - amanah
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:latest
+    restart: unless-stopped
+    environment:
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-amanah_dev}
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-amanah_dev}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set CLICKHOUSE_PASSWORD in .env.dev}
+    ulimits:
+      nofile:
+        soft: 262144
+        hard: 262144
+    volumes:
+      - clickhouse_data:/var/lib/clickhouse
+      - ./clickhouse:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://127.0.0.1:8123/ping",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - amanah
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    restart: unless-stopped
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_CLUSTERS_0_NAME: amanah-dev
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:9092
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - amanah
+
+  metabase:
+    image: metabase/metabase:latest
+    restart: unless-stopped
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    environment:
+      MB_DB_FILE: /metabase-data/metabase.db
+    ports:
+      - "127.0.0.1:3003:3000"
+    volumes:
+      - metabase_data:/metabase-data
+    networks:
+      - amanah
+
+  ovenmediaengine:
+    image: airensoft/ovenmediaengine:latest
+    restart: unless-stopped
+    environment:
+      OME_HOST_IP: ${OME_HOST_IP:-127.0.0.1}
+    ports:
+      - "3333:8081"
+      - "3334:3333"
+      - "3335:3334"
+      - "3478:3478"
+      - "10000-10005:10000-10005/udp"
+    volumes:
+      - ./ome/Server.xml:/opt/ovenmediaengine/bin/origin_conf/Server.xml:ro
+      - ./ome/records:/opt/ovenmediaengine/bin/records
+    networks:
+      - amanah
+
+  moderation:
+    build:
+      context: ../services/moderation
+      dockerfile: Dockerfile
+      args:
+        AMANAH_MODERATION_SOURCE_SHA: ${AMANAH_MODERATION_SOURCE_SHA:-unknown}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - moderation_models:/app/models
+    networks:
+      - amanah
+
+networks:
+  amanah:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  redis_data:
+  qdrant_data:
+  clickhouse_data:
+  metabase_data:
+  moderation_models:

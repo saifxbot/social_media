@@ -1,0 +1,9 @@
+
+--extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu
+--prefer-binary
+llama-cpp-python>=0.2.89
+opencv-python-headless>=4.8.0
+onnxruntime>=1.16.0
+numpy>=1.24.0
+ultralytics>=8.0.0
+huggingface-hub>=0.23.0

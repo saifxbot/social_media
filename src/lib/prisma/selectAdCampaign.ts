@@ -1,0 +1,63 @@
+/** Selects a campaign plus all ad sets / ads / creatives. */
+export const selectAdCampaign = {
+  id: true,
+  name: true,
+  objective: true,
+  contentCategory: true,
+  status: true,
+  budget: true,
+  startDate: true,
+  endDate: true,
+  createdAt: true,
+  updatedAt: true,
+  advertiserId: true,
+  adSets: {
+    orderBy: { createdAt: 'asc' as const },
+    select: {
+      id: true,
+      name: true,
+      dailyBudget: true,
+      currency: true,
+      bidAmount: true,
+      pacingType: true,
+      daypartHours: true,
+      startDate: true,
+      endDate: true,
+      status: true,
+      createdAt: true,
+      updatedAt: true,
+      targeting: {
+        select: {
+          ageMin: true,
+          ageMax: true,
+          genders: true,
+          locations: true,
+          interests: true,
+          audienceIds: true,
+        },
+      },
+      ads: {
+        orderBy: { createdAt: 'asc' as const },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          createdAt: true,
+          updatedAt: true,
+          creative: {
+            select: {
+              id: true,
+              type: true,
+              imageUrl: true,
+              videoUrl: true,
+              headline: true,
+              description: true,
+              ctaText: true,
+              ctaUrl: true,
+            },
+          },
+        },
+      },
+    },
+  },
+};

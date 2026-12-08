@@ -1,0 +1,24 @@
+# Videos live here (upload with SFTP/rsync). Only serve.php may hand them out,
+# via an X-LiteSpeed-Location internal redirect.
+#
+# RENAME THIS FOLDER to a random name (see README) and set internal_prefix in
+# media-config.php to match. The name is the main protection: viewers only ever
+# see /v/<path> URLs, and LiteSpeed Enterprise serves a file that serve.php has
+# just handed out straight from this folder for about 15 seconds, whatever this
+# file says. Verified with hostbrr/test/litespeed-docker.sh.
+#
+# This rule is the second layer. ORG_REQ_URI is the URI exactly as the viewer
+# sent it, before LiteSpeed resolves "." and "..". For serve.php's internal
+# redirect it is the signed /v/<path> URL (or /media/<path> for a Bunny origin
+# pull); anything else is refused, including
+# /v/../vault-name/x.mp4 and /v/%2e%2e/vault-name/x.mp4, which LiteSpeed would
+# otherwise resolve into this folder. The pattern is serve.php's: no segment
+# may start with "." and "%" is not allowed. Works on LiteSpeed Enterprise and
+# OpenLiteSpeed; if ORG_REQ_URI is unavailable it refuses everything.
+Options -Indexes
+RewriteEngine On
+RewriteCond %{ORG_REQ_URI} !^/(v|media)/[A-Za-z0-9_-][A-Za-z0-9._-]*(/[A-Za-z0-9_-][A-Za-z0-9._-]*)*$
+RewriteRule ^ - [F]
+
+# Responses carry the type serve.php picked from the extension; browsers must not guess another.
+Header always set X-Content-Type-Options "nosniff"

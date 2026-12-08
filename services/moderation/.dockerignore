@@ -1,0 +1,8 @@
+models/
+*.gguf
+.cache/
+__pycache__/
+*.pyc
+*.pyo
+.venv*
+sacred_texts.db

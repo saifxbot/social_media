@@ -1,0 +1,44 @@
+name: Security & Malware Scan
+
+on:
+  workflow_call:
+    inputs:
+      runner_labels:
+        description: JSON array of runner labels for a reusable workflow call
+        type: string
+        default: '["self-hosted","linux","x64"]'
+  push:
+    branches:
+      - main
+      - production
+  pull_request:
+    branches:
+      - dev
+      - main
+      - production
+
+permissions:
+  contents: read
+
+jobs:
+  malware-guard:
+    name: Malware & Injected Payload Scan
+    runs-on: ${{ fromJSON(inputs.runner_labels || '["self-hosted","linux","x64"]') }}
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Test both security scanners against harmless fixtures
+        run: node --test scripts/security-scanners.test.mjs
+
+      - name: Run Amanah Security Scanner
+        run: node scripts/scan-malware.mjs --all

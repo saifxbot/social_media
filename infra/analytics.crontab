@@ -1,0 +1,10 @@
+0 21 * * * node /app/scripts/aggregate-video-analytics.mjs
+0 22 * * * node /app/scripts/aggregate-user-metrics.mjs
+30 22 * * * node /app/scripts/aggregate-retention-metrics.mjs
+0 23 * * * node /app/scripts/aggregate-ad-metrics.mjs
+# Read-only ClickHouse inspection and an independent Kafka consumer group.
+*/5 * * * * node /app/scripts/check-schema-drift.mjs
+# Auto-restore users whose temporary suspension expired (POST /api/admin/cron/expire-suspensions).
+5 * * * * node /app/scripts/expire-suspensions.mjs
+# Permanently delete accounts whose 14-day deletion grace period ended (POST /api/admin/cron/purge-deleted-accounts).
+20 3 * * * node /app/scripts/purge-deleted-accounts.mjs

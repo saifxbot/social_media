@@ -1,0 +1,12 @@
+# Local development secrets. Copy to .dev.vars. In production set each one with:
+#   npx wrangler secret put <NAME>
+# Generate values with: openssl rand -base64 32 (the Worker refuses secrets under 32 characters)
+
+# Bearer token your app backend sends to /api/*.
+API_KEY=dev-api-key-change-me-0123456789abcdef
+# Signs R2 playback URLs and view tokens. Only this Worker knows it.
+MEDIA_SIGNING_KEY=dev-media-signing-key-change-me-0123456789
+# Shared with hostbrr media-config.php ("signing_keys").
+HOSTBRR_SIGNING_KEY=dev-hostbrr-signing-key-change-me-0123456789
+# Bunny pull zone > Security > Token Authentication key (failover only).
+BUNNY_TOKEN_KEY=dev-bunny-token-key-change-me-0123456789

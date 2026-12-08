@@ -1,0 +1,2 @@
+ALTER TYPE "VideoCategory" ADD VALUE 'HISTORY';
+ALTER TYPE "VideoCategory" ADD VALUE 'ARABIC';
